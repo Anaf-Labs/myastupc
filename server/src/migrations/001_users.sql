@@ -19,7 +19,7 @@ CREATE TABLE app.users (
     email TEXT NOT NULL,
     gender app.gender_type NOT NULL,
     phone TEXT NOT NULL,
-    img TEXT NOT NULL,
+    img TEXT,
     created_at TIMESTAMPTZ DEFAULT now(),
     updated_at TIMESTAMPTZ,
     deleted_at TIMESTAMPTZ
