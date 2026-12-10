@@ -85,7 +85,7 @@ export const CreateUserModel = async ({db=pool, clerkId, role, name, email, gend
 export const CreateStudentProfileModel = async ({db=pool, userId, studentId, studentCode, section, department, createrId}) => {
     const request = await db.query(`
         INSERT INTO app.student_profiles
-        (user_, student_id, student_code, section, department, created_by)
+        (user_, student_id, student_code, section, department, created_by_)
         VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING *;    
     `, [userId, studentId, studentCode, section, department, createrId]);
