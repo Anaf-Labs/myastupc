@@ -53,6 +53,7 @@ CREATE TABLE app.student_profiles (
     user_ UUID NOT NULL REFERENCES app.users(id) ON DELETE CASCADE,
     student_id TEXT NOT NULL,
     student_code TEXT,
+    section TEXT NOT NULL,
     department TEXT NOT NULL REFERENCES app.departments(key) ON DELETE RESTRICT,
     created_by UUID REFERENCES app.users(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ DEFAULT now(),
