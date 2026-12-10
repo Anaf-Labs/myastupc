@@ -1,0 +1,13 @@
+import { registerStudentService } from "../services/student-registeration.service.js";
+import { RegisterStudentSchema } from "../validators/admin.schema.js";
+
+
+export const registerStudent = async (req, res, next) => {
+    const user = req.user;
+    // add student code here if included
+    const { id:studentId, email:studentEmail, name:studentName, phone:studentPhone, gender:studentGender, section:studentSection, department:studentDepartment } = RegisterStudentSchema.parse(req.body);
+
+    const registerService = await registerStudentService({user, studentId, studentEmail, studentName, studentCode: null, studentPhone, studentGender, studentSection, studentDepartment});
+
+    res.status(201).json(registerService);
+};

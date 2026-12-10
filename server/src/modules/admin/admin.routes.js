@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { requireRole } from "../../middleware/auth.middleware.js";
-import { registerStudent } from "./controller/admin.controller.js";
+import { requirePermission } from "../../middleware/auth.middleware.js";
+import { registerStudent } from "./controller/student.controller.js";
 
 const router = Router();
 
-router.post("/register-student", registerStudent);
+router.post("/register-student", requirePermission("REGISTER_STUDENT"), registerStudent);
 
 export default router;
