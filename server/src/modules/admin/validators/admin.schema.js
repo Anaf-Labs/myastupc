@@ -25,3 +25,21 @@ export const RegisterStudentSchema = z.object({
                         z.enum(["PRE-ENGINEERING", "PRE-SCIENCE"], "Invalid student department."),
                     ),
 });
+
+export const RegisterDeviceSchema = z.object({
+    // student ID
+    id: z.
+            preprocess(val => {
+                    return val.toUpperCase();
+                },
+                z.string("Student ID is mandatory.").length(12, "Invalid student ID."),
+            ),
+    model: z.
+                preprocess(val => {
+                        return val.toUpperCase();
+                    },
+                    z.enum(["HP", "DELL", "ASUS", "LENOVO", "SAMSUNG", "ACER", "OTHER"], "Invalid device model."),
+                ),
+    name: z.string().default(""),
+    serialNumber: z.string("Serial number of the devices is mandatory."),
+});
