@@ -1,0 +1,17 @@
+INSERT INTO app.departments (key)
+VALUES 
+    ('PRE-ENGINEERING'),
+    ('PRE-SCIENCE');
+
+INSERT INTO app.roles (key)
+VALUES
+    ('ADMIN'),
+    ('STUDENT');
+
+INSERT INTO app.permissions (key, description)
+VALUES
+    ('REGISTER_STUDENT', 'REGISTER STUDENTS TO THE SYSTEM.');
+
+INSERT INTO app.role_permission (role, permission)
+VALUES
+    ('ADMIN', 'REGISTER_STUDENT');
