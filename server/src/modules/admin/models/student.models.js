@@ -7,7 +7,7 @@ export const GetUser = ({clerkId}) => {
 export const GetStudentModel = async ({db=pool, clerkId, studentId, studentCode, studentEmail}) => {
     if (clerkId) {
         const student = await db.query(`
-            SELECT s.*, u.* 
+            SELECT s.id AS profile_id, s.*, u.* 
             FROM app.student_profiles s
             JOIN app.users u
             ON u.id = s.user_
@@ -23,7 +23,7 @@ export const GetStudentModel = async ({db=pool, clerkId, studentId, studentCode,
     
     if (studentId) {
         const student = await db.query(`
-            SELECT s.*, u.*
+            SELECT s.id AS profile_id, s.*, u.*
             FROM app.student_profiles s
             JOIN app.users u
             ON u.id = s.user_
@@ -39,7 +39,7 @@ export const GetStudentModel = async ({db=pool, clerkId, studentId, studentCode,
 
     if (studentCode) {
         const student = await db.query(`
-            SELECT s.*, u.*
+            SELECT s.id AS profile_id, s.*, u.*
             FROM app.student_profiles s
             JOIN app.users u
             ON u.id = s.user_
@@ -55,7 +55,7 @@ export const GetStudentModel = async ({db=pool, clerkId, studentId, studentCode,
     
     if (studentEmail) {
         const student = await db.query(`
-            SELECT s.*, u.*
+            SELECT s.id AS profile_id, s.*, u.*
             FROM app.student_profiles s
             JOIN app.users u
             ON u.id = s.user_
