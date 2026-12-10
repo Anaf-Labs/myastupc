@@ -12,9 +12,6 @@ export const registerStudentService = async ({user, studentId, studentEmail, stu
     let isClerkUserCreated=false;
 
     try {
-
-        await client.query('BEGIN');
-
         await checkStudentExistService({client, studentId, studentEmail, studentCode});
 
         const generateRandomPassword = crypto.randomBytes(4).toString("hex");
@@ -22,6 +19,8 @@ export const registerStudentService = async ({user, studentId, studentEmail, stu
 
         const clerkUser = await createClerkUserService({name:studentName, username:sanitizeStudenUsername, email:[studentEmail], password:generateRandomPassword, id:studentId, role:"student"});
         isClerkUserCreated = clerkUser.id;
+
+        await client.query('BEGIN');
 
         const createUser = await createUserService({client, clerkId:clerkUser.id, name:studentName, email:studentEmail, gender:studentGender, phone:studentPhone, role:"STUDENT"});
 
@@ -61,7 +60,7 @@ export const registerStudentService = async ({user, studentId, studentEmail, stu
             clerkClient.users.deleteUser(isClerkUserCreated);
 
         await client.query(`ROLLBACK`);
-        console.error("Clerk/Service Error:", error.errors || error);
+        console.error("Error:", error.errors || error);
     
         const message = error.errors?.[0]?.longMessage || error.message;
         throw new AppError(message, error.status || 400);
