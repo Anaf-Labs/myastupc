@@ -62,5 +62,5 @@ CREATE TABLE app.student_profiles (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS unique_student_id_code_per_active_student
-ON app.student_profiles (student_id, student_code)
+ON app.student_profiles (student_id)
 WHERE deleted_at IS NULL;
