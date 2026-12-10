@@ -17,6 +17,7 @@ export const RegisterStudentSchema = z.object({
                     z.enum(["MALE", "FEMALE"], "Invalid student gender."),
                 ),
     phone: z.string("Student phone number is mandatory.").length(10, "Invalid student phone number. Try again with 09...version"),
+    section: z.string("Student section is mandatory"),
     department: z.
                     preprocess(val => {
                             return val.toUpperCase();
