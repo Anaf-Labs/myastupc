@@ -1,8 +1,8 @@
 import { clerkClient, getAuth } from "@clerk/express";
 import { AppError } from "../utils/appError.js";
-import { GetAuthUser } from "./auth.models.js";
+import { GetAuthUserModel, GetUserPermissionsModel } from "./auth.models.js";
 
-export const requireRole = (allowedRole) => {
+export const requirePermission = (allowedPermission) => {
     return async (req, res, next) => {
         const { userId } = getAuth(req);
 
@@ -15,16 +15,27 @@ export const requireRole = (allowedRole) => {
             throw new AppError("Unknown user", 403);
 
         // get user
-        const getUser = await GetAuthUser({clerkId:userId});
+        const getUser = await GetAuthUserModel({clerkId:userId});
 
-        if (allowedRole) {
+        if (allowedPermission) {
             if (!getUser)
                 throw new AppError("You have no permission to access this page.", 403);
-            if (getUser.role!==allowedRole)
+            const permissions = await GetUserPermissionsModel({role:getUser.role});
+            
+            let giveAccess=false;
+            for (const p of permissions) {
+                if (p.permission===allowedPermission)
+                    giveAccess=true;
+            };
+
+            if (!giveAccess)
                 throw new AppError("Forbidden", 403);
         };
 
-        req.user = user;
+        req.user = {
+            clerk: user,
+            system: getUser,
+        };
         next();
     };
 };
