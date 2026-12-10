@@ -17,3 +17,13 @@ INSERT INTO app.role_permission (role, permission)
 VALUES
     ('ADMIN', 'REGISTER_STUDENT'),
     ('ADMIN', 'REGISTER_DEVICE');
+
+INSERT INTO app.devices_models (key)
+VALUES
+    ('HP'),
+    ('DELL'),
+    ('ACER'),
+    ('ASUS'),
+    ('LENOVO'),
+    ('SAMSUNG'),
+    ('OTHER');
