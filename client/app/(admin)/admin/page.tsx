@@ -4,6 +4,7 @@
 // Data is kept in localStorage for now. Search for "TODO(api)" to find where to call your backend.
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { UserButton, useUser } from "@clerk/nextjs";
 
 /* ---------- types (mirror your app.* tables) ---------- */
 type Gender = "MALE" | "FEMALE";
@@ -139,6 +140,10 @@ export default function AdminPage() {
   const [modal, setModal] = useState<ModalState>(null);
   const [toast, setToast] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const { user, isLoaded } = useUser();
+  const fullName = user?.fullName ?? user?.username ?? "Administrator";
+  const firstName = user?.firstName ?? user?.username ?? "there";
+  const email = user?.primaryEmailAddress?.emailAddress ?? "";
 
   // Load after mount so server and client HTML match (no hydration warnings).
   useEffect(() => {
@@ -470,12 +475,33 @@ export default function AdminPage() {
             <span className="md:hidden">{n.short}</span><span className="hidden md:inline">{n.label}</span>
           </button>
         ))}
-        <div className="mt-auto hidden items-center gap-2.5 border-t border-white/10 px-2 pt-3 text-sm md:flex">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-[13px] font-bold text-white">AD</span>Administrator
-        </div>
       </nav>
 
-      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-9 md:pb-12 md:pt-8">{views[view]()}</main>
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-slate-100/80 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/80">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-9">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-teal-600 text-white dark:bg-teal-400 dark:text-teal-950 md:hidden"><Icon name="laptop" /></span>
+              <div className="min-w-0 leading-tight">
+                <p className={`text-[13px] ${mut}`}>Welcome back</p>
+                <p className="truncate font-bold">{isLoaded ? firstName : "…"}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:pl-4">
+              <div className="hidden max-w-[220px] text-right leading-tight sm:block">
+                <p className="truncate text-sm font-semibold">{isLoaded ? fullName : "Loading…"}</p>
+                {email && <p className={`truncate text-xs ${mut}`}>{email}</p>}
+              </div>
+              {isLoaded ? (
+                <UserButton appearance={{ elements: { avatarBox: "h-9 w-9 ring-2 ring-teal-500/40" } }} />
+              ) : (
+                <span className="h-9 w-9 animate-pulse rounded-full bg-slate-200 dark:bg-slate-800" />
+              )}
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-9 md:pb-12 md:pt-8">{views[view]()}</main>
+      </div>
 
       {modal && (
         <div className="fixed inset-0 z-30 grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(null); }}>
