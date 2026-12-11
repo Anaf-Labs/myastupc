@@ -24,3 +24,33 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@layer components {
+  .muted { @apply text-slate-500 dark:text-slate-400; }
+
+  .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900; }
+
+  .field { @apply grid gap-1.5 text-[13.5px] font-semibold; }
+
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none
+      focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30
+      dark:border-slate-700 dark:bg-slate-900;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm
+      hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500
+      dark:bg-teal-400 dark:text-teal-950 dark:hover:bg-teal-300;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold
+      hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800;
+  }
+
+  .th { @apply bg-slate-50 px-4 py-3 text-left text-[13px] font-semibold text-slate-500 dark:bg-slate-800/50 dark:text-slate-400; }
+  .td { @apply whitespace-nowrap border-t border-slate-100 px-4 py-3 dark:border-slate-800; }
+
+  .link-btn { @apply text-left font-semibold hover:text-teal-600 hover:underline dark:hover:text-teal-300; }
+}

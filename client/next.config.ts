@@ -15,7 +15,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  allowedDevOrigins: ['db32-196-189-123-178.ngrok-free.app'],
 };
 
 export default nextConfig;
