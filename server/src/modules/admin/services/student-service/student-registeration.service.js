@@ -1,8 +1,8 @@
-import { env } from "../../../config/env.js";
-import pool from "../../../database/postgres.db.js";
-import { AppError } from "../../../utils/appError.js";
-import { sendEmailService } from "../../../utils/email.js";
-import { CreateStudentProfileModel, CreateUserModel, GetStudentModel } from "../models/student.models.js";
+import { env } from "../../../../config/env.js";
+import pool from "../../../../database/postgres.db.js";
+import { AppError } from "../../../../utils/appError.js";
+import { sendEmailService } from "../../../../utils/email.js";
+import { CreateStudentProfileModel, CreateUserModel, GetStudentModel } from "../../models/student.models.js";
 import { clerkClient } from "@clerk/express";
 import crypto from "crypto";
 

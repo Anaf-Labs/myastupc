@@ -1,7 +1,7 @@
-import pool from "../../../database/postgres.db.js";
-import { AppError } from "../../../utils/appError.js";
-import { CreateDeviceModel, GetDeviceModel } from "../models/device.models.js";
-import { GetStudentModel } from "../models/student.models.js";
+import pool from "../../../../database/postgres.db.js";
+import { AppError } from "../../../../utils/appError.js";
+import { CreateDeviceModel, GetDeviceModel } from "../../models/device.models.js";
+import { GetStudentModel } from "../../models/student.models.js";
 
 
 export const registerDeviceService = async ({user, studentId, model, name, serialNumber}) => {
