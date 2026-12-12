@@ -1,5 +1,5 @@
-import { registerDeviceService } from "../services/device-registeration.service.js";
-import { registerStudentService } from "../services/student-registeration.service.js";
+import { registerDeviceService } from "../services/device-service/device-registeration.service.js";
+import { registerStudentService } from "../services/student-service/student-registeration.service.js";
 import { RegisterDeviceSchema, RegisterStudentSchema } from "../validators/admin.schema.js";
 
 
