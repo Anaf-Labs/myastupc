@@ -6,7 +6,7 @@ export const GetDeviceModel = async ({db=pool, profileId, serialNumber, rollNo})
         const device = await db.query(`
             SELECT *
             FROM app.devices
-            WHERE user_ = $1 AND deleted_at IS NULL;    
+            WHERE student_ = $1 AND deleted_at IS NULL;    
         `, [profileId]);
 
         if (device.rows)
