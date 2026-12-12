@@ -54,3 +54,37 @@ body {
 
   .link-btn { @apply text-left font-semibold hover:text-teal-600 hover:underline dark:hover:text-teal-300; }
 }
+
+
+/* Paste at the bottom of app/globals.css (after the earlier additions). */
+
+@keyframes scan {
+  0%   { transform: translateY(0); opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { transform: translateY(76px); opacity: 0; }
+}
+@keyframes slide {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+@layer components {
+  .skeleton { @apply relative overflow-hidden rounded-lg bg-slate-200 dark:bg-slate-800; }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; }
+}
