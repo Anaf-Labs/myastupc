@@ -6,10 +6,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { DB, Dept, Device, DeviceStatus, Gender, Student } from "./types";
 import { KEY, cap, dn, genPassword, seed, toUsername } from "./utils";
+import { StudentsType } from "../types";
 
 export type ModalState =
   | null
-  | { type: "student"; id: string }
+  | { type: "student"; id: string, student: StudentsType }
   | { type: "device"; owner: string }
   | { type: "creds"; student: Student; password: string };
 
