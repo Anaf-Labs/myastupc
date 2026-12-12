@@ -4,7 +4,7 @@ import { registerDevice, registerStudent } from "./controller/student.controller
 
 const router = Router();
 
-router.post("/register-student", requirePermission("REGISTER_STUDENT"), registerStudent);
-router.post("/register-device", requirePermission("REGISTER_DEVICE"), registerDevice);
+router.post("/student", requirePermission("REGISTER_STUDENT"), registerStudent);
+router.post("/device", requirePermission("REGISTER_DEVICE"), registerDevice);
 
 export default router;
