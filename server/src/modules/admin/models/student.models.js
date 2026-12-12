@@ -1,7 +1,42 @@
 import pool from "../../../database/postgres.db.js";
 
-export const GetUser = ({clerkId}) => {
+export const GetUser = async ({db=pool, clerkId, id}) => {
+    if (clerkId) {
+        const user = await db.query(`
+            SELECT *
+            FROM app.users
+            WHERE clerk_id = $1 AND deleted_at IS NULL;     
+        `, [clerkId]);
+        return {
+            user: user.rows[0],
+            findBy: "clerkId",
+        };
+    };
 
+    if (id) {
+        const user = await db.query(`
+            SELECT *
+            FROM app.users
+            WHERE id = $1 AND deleted_at IS NULL;    
+        `, [id]);
+        return {
+            user: user.rows[0],
+            findBy: "id",
+        };
+    };
+    return null;
+};
+
+export const GetAllStudentsModel = async ({db=pool}) => {
+    const request = await db.query(`
+        SELECT s.id AS profile_id, s.*, u.*
+        FROM app.student_profiles s
+        JOIN app.users u
+        ON u.id = s.user_
+        WHERE s.deleted_at IS NULL
+        ORDER BY s.created_at DESC;    
+    `);
+    return request.rows;
 };
 
 export const GetStudentModel = async ({db=pool, clerkId, studentId, studentCode, studentEmail}) => {
@@ -90,4 +125,12 @@ export const CreateStudentProfileModel = async ({db=pool, userId, studentId, stu
         RETURNING *;    
     `, [userId, studentId, studentCode, section, department, createrId]);
     return request.rows[0];
+};
+
+export const GetDepartmentsModel = async ({db=pool}) => {
+    const request = await db.query(`
+        SELECT *
+        FROM app.departments;    
+    `);
+    return request.rows;
 };
