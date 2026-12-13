@@ -19,7 +19,7 @@ export default function Sidebar() {
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 flex justify-around bg-slate-900 px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom),6px)] text-slate-300 dark:bg-slate-950 md:sticky md:top-0 md:h-screen md:flex-col md:justify-start md:gap-1 md:self-start md:p-3.5 md:pt-6">
       <Link href="/admin" className="mb-5 hidden items-center gap-3 px-2 md:flex">
         <span className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-teal-500 text-teal-950"><Icon name="laptop" className="h-5 w-5" /></span>
-        <span><b className="block leading-tight text-white">PC Tracker</b><small className="text-slate-400">ASTU admin</small></span>
+        <span><b className="block leading-tight text-white">MyASTUPC</b><small className="text-slate-400">MSP admin</small></span>
       </Link>
       {NAV.map((n) => {
         const active = n.href === "/admin" ? pathname === "/admin" : pathname.startsWith(n.href);
