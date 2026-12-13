@@ -16,6 +16,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MyASTUPC",
   description: "Manage your device.",
+  icons: {
+    icon: "/logo/MAP.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
