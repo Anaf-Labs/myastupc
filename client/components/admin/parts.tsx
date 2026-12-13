@@ -1,14 +1,15 @@
 "use client";
 
-import type { LogEntry, Student } from "@/lib/admin/types";
+import type { LogEntry } from "@/lib/admin/types";
 import { useAdmin } from "@/lib/admin/store";
 import { dn, ftime } from "@/lib/admin/utils";
 import { Tile } from "./ui";
+import { StudentsType } from "@/lib/types";
 
 /** A student's name as a button that opens their details dialog. */
-export function StudentLink({ student }: { student: Student }) {
+export function StudentLink({ student }: { student: StudentsType }) {
   const { openModal } = useAdmin();
-  return <button onClick={() => openModal({ type: "student", id: student.id })} className="link-btn">{student.name}</button>;
+  return <button onClick={() => openModal({ type: "student", id: student.student_id, student })} className="link-btn cursor-pointer">{student.name}</button>;
 }
 
 /** One row in a gate-activity list. */
