@@ -1,0 +1,158 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { Avatar, Badge, Icon, Tile, tones } from "@/components/admin/ui";
+import DeviceName, { hasName } from "@/components/admin/DeviceName";
+import ErrorNotice from "@/components/ErrorNotice";
+import { Skeleton } from "@/components/loading/Skeleton";
+import { ftime } from "@/lib/admin/utils";
+import { api, errorMessage } from "@/lib/api";
+import { formatName } from "@/lib/helper";
+import { AllDeviceType } from "@/lib/types";
+
+// ASSUMPTION: adjust to your server. It should return the gate events of one device.
+const historyUrl = (serial: string) => `/api/v1/admin/device/${encodeURIComponent(serial)}/history`;
+
+export interface DeviceHistoryEvent {
+  type: string;        // "IN" (entered campus) or "OUT" (left campus)
+  created_at: string;  // when it happened
+}
+interface GetHistoryType {
+  history: DeviceHistoryEvent[];
+}
+
+const isIn = (e: DeviceHistoryEvent) => e.type.toUpperCase() === "IN";
+const dayLabel = (t: string) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const timeLabel = (t: string) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+
+export default function DeviceModal({ item, onClose }: { item: AllDeviceType | null; onClose: () => void }) {
+  const { getToken } = useAuth();
+  const [history, setHistory] = useState<DeviceHistoryEvent[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [reload, setReload] = useState(0);
+
+  const serial = item?.device.serial_number;
+
+  // Load the history each time a different device is opened (or "Try again" is pressed).
+  useEffect(() => {
+    if (!serial) return;
+    let cancelled = false; // ignore answers that arrive after the modal moved on
+    setHistory([]);
+    setError("");
+    setLoading(true);
+    (async () => {
+      try {
+        const req = await api<GetHistoryType>(historyUrl(serial), { token: await getToken() });
+        if (!cancelled) setHistory(req.data.history ?? []);
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serial, reload]);
+
+  useEffect(() => {
+    if (!item) return;
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [item, onClose]);
+
+  if (!item) return null;
+  const { user, student, device } = item;
+
+  // Newest first, grouped by day.
+  const sorted = [...history].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  const days: { label: string; events: DeviceHistoryEvent[] }[] = [];
+  for (const e of sorted) {
+    const label = dayLabel(e.created_at);
+    const last = days[days.length - 1];
+    if (last && last.label === label) last.events.push(e);
+    else days.push({ label, events: [e] });
+  }
+  const latest = sorted[0];
+
+  return (
+    <div className="fixed inset-0 z-30 grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Device history" className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">
+          <Icon name="x" />
+        </button>
+
+        {/* Device */}
+        <div className="flex items-center gap-3.5 pr-10">
+          <Tile icon="laptop" tone={hasName(device.name) ? "gray" : "amber"} />
+          <div className="min-w-0">
+            <h2 className="text-xl font-extrabold"><DeviceName name={device.name} /></h2>
+            <small className="muted">{device.model} · {device.serial_number}</small>
+          </div>
+        </div>
+
+        {/* Owner */}
+        <div className="mt-4 flex items-center gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+          <Avatar name={user.name} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{formatName(user.name)}</p>
+            <small className="muted">{student.student_id} · {student.department}</small>
+          </div>
+          <Link href={`/admin/students?id=${encodeURIComponent(student.student_id)}`} className="shrink-0 text-sm font-semibold text-teal-700 hover:underline dark:text-teal-300">
+            View student
+          </Link>
+        </div>
+
+        {/* Where is it now? */}
+        {!loading && !error && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-slate-100 p-3 dark:bg-slate-800">
+            <div>
+              <p className="muted text-[13px]">Right now</p>
+              {latest ? <small className="muted">since {ftime(new Date(latest.created_at).getTime())}</small> : <small className="muted">No gate activity yet</small>}
+            </div>
+            {latest && (isIn(latest) ? <Badge tone={tones.green}>On campus</Badge> : <Badge tone={tones.gray}>Outside</Badge>)}
+          </div>
+        )}
+
+        {/* History */}
+        <h3 className="mb-2 mt-6 text-[15px] font-bold">Gate history {!loading && !error && <span className="muted font-normal">({history.length})</span>}</h3>
+
+        {loading && (
+          <div role="status" aria-busy="true" className="space-y-3">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-3"><Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" /><div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-1/2" /><Skeleton className="h-3 w-1/3" /></div></div>
+            ))}
+            <span className="sr-only">Loading history…</span>
+          </div>
+        )}
+
+        {error && <ErrorNotice message={error} onRetry={() => setReload((n) => n + 1)} />}
+
+        {!loading && !error && !days.length && (
+          <p className="muted px-1 py-5 text-center">This device hasn’t entered or left campus yet.</p>
+        )}
+
+        {!loading && !error && days.map((day) => (
+          <section key={day.label} className="mb-3">
+            <p className="muted mb-1 text-[13px] font-semibold">{day.label}</p>
+            <ul>
+              {day.events.map((e, i) => {
+                const entered = isIn(e);
+                return (
+                  <li key={`${e.created_at}-${i}`} className="flex items-center gap-3 border-b border-slate-100 py-2.5 last:border-0 dark:border-slate-800">
+                    <Tile icon={entered ? "in" : "out"} tone={entered ? "green" : "gray"} />
+                    <span className="min-w-0 flex-1 font-medium">{entered ? "Entered campus" : "Left campus"}</span>
+                    <time className="muted text-[13px]">{timeLabel(e.created_at)}</time>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
