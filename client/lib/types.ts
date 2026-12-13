@@ -36,3 +36,42 @@ export interface DepartmentsType {
   created_at: string;
   updated_at: string | null;
 };
+
+interface DeviceUserType {
+  role: string;
+  name: string;
+  email: string;
+  gender: string;
+  phone: string;
+  img: string | null;
+  creaed_at: string;
+  updated_at: string | null;
+};
+
+interface DeviceStudentType {
+  student_id: string;
+  student_code: string | null;
+  section: string;
+  department: string;
+  created_at: string;
+  updated_at: string | null;
+};
+
+interface DeviceDeviceType {
+  model: string;
+  name: string;
+  serial_number: string;
+  img_1: string | null;
+  img_2: string | null;
+  img_3: string | null;
+  lost: boolean;
+  roll_no: number;
+  created_at: string;
+  updated_at: string | null;
+};
+
+export interface AllDeviceType {
+  user: DeviceUserType;
+  student: DeviceStudentType;
+  device: DeviceDeviceType;
+};
