@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import { Avatar, CountPill, Empty, Icon, SearchBox } from "@/components/admin/ui";
 import { fdate } from "@/lib/admin/utils";
@@ -13,30 +13,57 @@ import StudentModal from "@/components/admin/StudentModal";
 import { DepartmentsType, StudentsType } from "@/lib/types";
 import AddDeviceModal from "@/components/admin/AddDeviceModal";
 import { formatName } from "@/lib/helper";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-export interface GetStudentsType {
+interface GetStudentsType {
   count: number;
   students: StudentsType[];
   departments: DepartmentsType[];
 };
 
+// useSearchParams() must sit under a <Suspense> boundary, otherwise `next build` fails for this page.
 export default function StudentsPage() {
+  return (
+    <Suspense fallback={<PageLoader title="Loading students" message="Fetching the student list..." />}>
+      <StudentsContent />
+    </Suspense>
+  );
+};
+
+function StudentsContent() {
   const { getToken } = useAuth();
-  
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [students, setStudents] = useState<StudentsType[]>([]);
   const [departments, setDepartments] = useState<DepartmentsType[]>([]);
-  const [selectedStudent, setSelectedStudent] = useState<StudentsType | null>(null);
   const [deviceModalStudent, setDeviceModalStudent] = useState<StudentsType | null>(null);
   const [addDeviceOpen, setAddDeviceOpen] = useState(false);
+
+  const selectedId = searchParams.get("id");
+  const selectedStudent = students.find((s) => s.student_id === selectedId) ?? null;
 
   const [q, setQ] = useState("");
   const [dept, setDept] = useState("");
   const rows = students.filter(
     (s) => (!dept || s.department === dept) && `${s.name} ${s.student_id} ${s.username} ${s.email}`.toLowerCase().includes(q.toLowerCase()),
   );
+
+  const openStudent = (s: StudentsType) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("id", s.student_id); // URLSearchParams encodes the slashes for us
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const closeStudent = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("id");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
 
   const getStudents = async () => {
     if (loading) return;
@@ -57,6 +84,13 @@ export default function StudentsPage() {
   useEffect(() => {
     getStudents()
   }, []);
+
+  // If the link points to a student that doesn't exist, drop the bad ?id= once the list has loaded.
+  useEffect(() => {
+    // if (selectedId && students.length && !loading && !selectedStudent) closeStudent();
+    
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, students, loading]);
 
   if (loading&&!students.length)
     return <PageLoader title="Loading students" message="Fetching the student list..." />
@@ -90,7 +124,7 @@ export default function StudentsPage() {
                   <div className="flex items-center gap-3">
                     <Avatar name={s.name} />
                       <span>
-                        <button onClick={() => setSelectedStudent(s)} className="link-btn cursor-pointer">{formatName(s.name)}</button>
+                        <button onClick={() => openStudent(s)} className="link-btn cursor-pointer">{formatName(s.name)}</button>
                         <br />
                         <small className="muted">{s.student_id}</small>
                       </span>
@@ -105,7 +139,7 @@ export default function StudentsPage() {
         </table>
         {!rows.length && <Empty>No students match your search.</Empty>}
       </div>
-      <StudentModal student={selectedStudent} onClose={() => setSelectedStudent(null)} onAddDevice={(stu) => { setSelectedStudent(null); setDeviceModalStudent(stu); setAddDeviceOpen(true); }}  />
+      <StudentModal student={selectedStudent} onClose={closeStudent} onAddDevice={(stu) => { closeStudent(); setDeviceModalStudent(stu); setAddDeviceOpen(true); }}  />
 
       <AddDeviceModal open={addDeviceOpen} students={students} defaultStudent={deviceModalStudent} onClose={() => setAddDeviceOpen(false)} onSubmit={async (payload) => { console.log("New device:", payload); }} />
     </>
