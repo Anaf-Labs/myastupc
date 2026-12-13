@@ -35,7 +35,6 @@ export default function StudentModal({ student, onClose, onAddDevice }: StudentM
     { label: "Student code", value: student.student_code || "—" },
     { label: "Department", value: student.department || "—" },
     { label: "Section", value: student.section || "—" },
-    { label: "Roll no", value: student.roll_no || "—" },
     { label: "Role", value: student.role || "—" },
     { label: "Username", value: student.username || "—" },
     { label: "Email", value: student.email || "—" },
@@ -105,6 +104,7 @@ export default function StudentModal({ student, onClose, onAddDevice }: StudentM
                   <tr>
                     <th className="px-3.5 py-2.5 font-medium">Device</th>
                     <th className="px-3.5 py-2.5 font-medium">Serial</th>
+                    <th className="px-3.5 py-2.5 font-medium">R.no</th>
                     <th className="px-3.5 py-2.5 font-medium">Status</th>
                     <th className="px-3.5 py-2.5 font-medium">Added</th>
                   </tr>
@@ -127,6 +127,9 @@ export default function StudentModal({ student, onClose, onAddDevice }: StudentM
                       </td>
                       <td className="px-3.5 py-2.5 font-mono text-teal-300 underline decoration-teal-500/40 underline-offset-2">
                         {d.serial_number || "—"}
+                      </td>
+                      <td className="px-3.5 py-2.5 font-mono text-teal-300 underline decoration-teal-500/40 underline-offset-2">
+                        {d.roll_no || "—"}
                       </td>
                       <td className="px-3.5 py-2.5">
                         <span

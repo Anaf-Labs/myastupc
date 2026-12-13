@@ -7,6 +7,7 @@ export interface DevicesType {
   img_2: string | null;
   img_3: string | null;
   lost: boolean;
+  roll_no: string;
   created_at: string;
   updated_at: string | null;
 };
@@ -24,7 +25,6 @@ export interface StudentsType {
   gender: string;
   phone: string;
   img: string | null;
-  roll_no: string;
   username: string;
   created_by: string;
   devices: DevicesType[];
