@@ -1,4 +1,5 @@
 import { registerDeviceService } from "../services/device-service/device-registeration.service.js";
+import { getDeviceService } from "../services/device-service/get-device.service.js";
 import { getStudentService } from "../services/student-service/get-student.service.js";
 import { registerStudentService } from "../services/student-service/student-registeration.service.js";
 import { RegisterDeviceSchema, RegisterStudentSchema } from "../validators/admin.schema.js";
@@ -19,6 +20,14 @@ export const registerStudent = async (req, res, next) => {
     const registerService = await registerStudentService({user, studentId, studentEmail, studentName, studentCode: null, studentPhone, studentGender, studentSection, studentDepartment});
 
     res.status(201).json(registerService);
+};
+
+export const getDevice = async (req, res, next) => {
+    const user = req.user;
+
+    const devices = await getDeviceService();
+
+    res.status(200).json(devices);
 };
 
 export const registerDevice = async (req, res, next) => {
