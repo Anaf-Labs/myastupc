@@ -1,5 +1,11 @@
+import { SignInButton, UserButton } from "@clerk/nextjs";
 
 
 export default function Home() {
-  return <h1>hello</h1>
+  return (
+    <>
+      <SignInButton />
+      <UserButton />
+    </>
+  )
 };
