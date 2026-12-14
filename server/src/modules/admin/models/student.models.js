@@ -1,6 +1,6 @@
 import pool from "../../../database/postgres.db.js";
 
-export const GetUser = async ({db=pool, clerkId, id}) => {
+export const GetUserModel = async ({db=pool, clerkId, id}) => {
     if (clerkId) {
         const user = await db.query(`
             SELECT *
