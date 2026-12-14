@@ -1,39 +1,188 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import PageHeader from "@/components/admin/PageHeader";
-import { LogItem } from "@/components/admin/parts";
-import { Empty, Icon } from "@/components/admin/ui";
-import { useAdmin } from "@/lib/admin/store";
-import { dn, formData } from "@/lib/admin/utils";
+import GateEventItem from "@/components/admin/GateEventItem";
+import { Empty } from "@/components/admin/ui";
+import ErrorNotice from "@/components/ErrorNotice";
+import LoadingButton from "@/components/loading/LoadingButton";
+import { Skeleton } from "@/components/loading/Skeleton";
+import { errorMessage } from "@/lib/api";
+import { FIRST_YEAR, GateEventType, getGateLogs, rangeFor } from "@/lib/gateLogs";
+
+const dayLabel = (t: string) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 export default function GateActivityPage() {
-  const { db, stu, logEvent } = useAdmin();
-  const rows = [...db.log].sort((a, b) => b.at - a.at).slice(0, 40);
+  const { getToken } = useAuth();
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const v = formData(e.currentTarget);
-    logEvent(v.device, v.type as "IN" | "OUT");
+  // Set after mount: reading the clock while rendering breaks static prerendering.
+  const [now, setNow] = useState<Date | null>(null);
+  const [year, setYear] = useState("");   // "" = all time
+  const [month, setMonth] = useState(""); // "" = whole year, otherwise "0" (January) to "11" (December)
+
+  const [events, setEvents] = useState<GateEventType[]>([]);
+  const [summary, setSummary] = useState({ count: 0, entering: 0, leaving: 0 });
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState("");
+  const [moreError, setMoreError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Start on the current month.
+  useEffect(() => {
+    const n = new Date();
+    setNow(n);
+    setYear(String(n.getFullYear()));
+    setMonth(String(n.getMonth()));
+  }, []);
+
+  // Used to ignore a "load more" answer that arrives after the admin picked another period.
+  const periodKey = useRef("");
+  periodKey.current = `${year}-${month}-${reloadKey}`;
+
+  // First page: runs whenever the year or month changes (or "Try again" is pressed).
+  useEffect(() => {
+    if (!now) return;
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    setMoreError("");
+    setEvents([]);
+    setNextCursor(null);
+    (async () => {
+      try {
+        const page = await getGateLogs({ range: rangeFor(year, month), token: await getToken() });
+        if (cancelled) return;
+        setEvents(page.events);
+        setSummary({ count: page.count, entering: page.entering, leaving: page.leaving });
+        setNextCursor(page.nextCursor);
+      } catch (e) {
+        if (!cancelled) setError(errorMessage(e));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, year, month, reloadKey]);
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    const key = periodKey.current;
+    setLoadingMore(true);
+    setMoreError("");
+    try {
+      const page = await getGateLogs({ range: rangeFor(year, month), cursor: nextCursor, token: await getToken() });
+      if (periodKey.current !== key) return; // the admin moved on
+      setEvents((prev) => [...prev, ...page.events]);
+      setNextCursor(page.nextCursor);
+    } catch (e) {
+      setMoreError(errorMessage(e));
+    } finally {
+      setLoadingMore(false);
+    }
   };
+
+  const changeYear = (v: string) => {
+    setYear(v);
+    if (!v) setMonth(""); // a month only makes sense together with a year
+  };
+
+  const years = useMemo(() => {
+    if (!now) return [];
+    const list: number[] = [];
+    for (let y = now.getFullYear(); y >= FIRST_YEAR; y--) list.push(y);
+    return list;
+  }, [now]);
+  const monthNames = useMemo(
+    () => Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleString(undefined, { month: "long" })),
+    [],
+  );
+  const period = year ? (month ? `${monthNames[Number(month)]} ${year}` : year) : "total";
+
+  // Group the loaded events by day (the server already sends them newest first).
+  const days = useMemo(() => {
+    const out: { label: string; events: GateEventType[] }[] = [];
+    for (const e of events) {
+      const label = dayLabel(e.created_at);
+      const last = out[out.length - 1];
+      if (last && last.label === label) last.events.push(e);
+      else out.push({ label, events: [e] });
+    }
+    return out;
+  }, [events]);
+
+  const busy = loading || !now;
 
   return (
     <>
-      <PageHeader title="Gate activity" sub="Record devices entering or leaving campus." />
-      <form onSubmit={submit} className="card mb-5 grid gap-4 p-5 sm:grid-cols-2 md:p-[22px]">
-        <label className="field">Device
-          <select name="device" required className="input">
-            {db.devices.map((d) => <option key={d.id} value={d.id}>{dn(d)} ({stu(d.owner)?.name})</option>)}
-          </select>
-        </label>
-        <label className="field">Event
-          <select name="type" className="input"><option value="IN">Entering campus</option><option value="OUT">Leaving campus</option></select>
-        </label>
-        <div className="sm:col-span-2"><button className="btn"><Icon name="log" />Log event</button></div>
-      </form>
+      <PageHeader title="Gate activity" sub="Every time a device entered or left campus." />
       <section className="card p-5 md:p-[22px]">
-        <h2 className="mb-2 text-[16.5px] font-bold">History</h2>
-        {rows.length ? <ul>{rows.map((l) => <LogItem key={l.id} entry={l} />)}</ul> : <Empty>Nothing logged yet.</Empty>}
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-[16.5px] font-bold">History</h2>
+            <p className="muted text-sm">
+              {busy || error
+                ? "\u00A0"
+                : `${summary.count} event${summary.count === 1 ? "" : "s"} (${summary.entering} entering, ${summary.leaving} leaving) ${year ? "in " : ""}${period}`}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <select value={year} onChange={(e) => changeYear(e.target.value)} aria-label="Year" className="input w-auto min-w-[120px]">
+              <option value="">All time</option>
+              {years.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+            <select
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              disabled={!year}
+              title={year ? undefined : "Choose a year first"}
+              aria-label="Month"
+              className="input w-auto min-w-[140px] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <option value="">Whole year</option>
+              {monthNames.map((m, i) => <option key={m} value={i}>{m}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {error && <ErrorNotice message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
+
+        {busy && !error && (
+          <div role="status" aria-busy="true" className="space-y-4">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex items-center gap-3">
+                <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
+                <div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-1/2" /><Skeleton className="h-3 w-1/3" /></div>
+                <Skeleton className="h-3 w-10" />
+              </div>
+            ))}
+            <span className="sr-only">Loading gate activity…</span>
+          </div>
+        )}
+
+        {!busy && !error && !events.length && <Empty>No gate activity in {period === "total" ? "this system yet" : period}.</Empty>}
+
+        {!busy && !error && days.map((day) => (
+          <div key={day.label} className="mb-3">
+            <h3 className="sticky top-16 z-10 -mx-2 mb-1 mt-3 flex items-center justify-between rounded-lg bg-slate-100/95 px-3 py-2 text-sm font-bold backdrop-blur dark:bg-slate-800/95">
+              <span>{day.label}</span>
+              <span className="muted font-medium">{day.events.length} event{day.events.length === 1 ? "" : "s"}</span>
+            </h3>
+            <ul>{day.events.map((e) => <GateEventItem key={e.id} event={e} />)}</ul>
+          </div>
+        ))}
+
+        {!busy && !error && events.length > 0 && (
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <p className="muted text-[13px]">Showing {events.length} of {summary.count}</p>
+            {nextCursor && <LoadingButton loading={loadingMore} onClick={loadMore} className="btn-secondary">Load more</LoadingButton>}
+            {moreError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{moreError}</p>}
+          </div>
+        )}
       </section>
     </>
   );
