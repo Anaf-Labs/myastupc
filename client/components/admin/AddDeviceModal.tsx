@@ -3,14 +3,32 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/admin/ui";
 import type { StudentsType } from "@/lib/types";
+import { ApiSuccess } from "@/lib/api";
+
+export type DeviceModelOption =
+  | "HP"
+  | "DELL"
+  | "ACER"
+  | "ASUS"
+  | "LENOVO"
+  | "SAMSUNG"
+  | "OTHER";
+
+const DEVICE_MODELS: DeviceModelOption[] = [
+  "HP",
+  "DELL",
+  "ACER",
+  "ASUS",
+  "LENOVO",
+  "SAMSUNG",
+  "OTHER",
+];
 
 export interface NewDevicePayload {
-  owner: string;
-  type: "Laptop" | "Tablet";
-  color: string;
-  brand: string;
-  model: string;
-  serial_number: string;
+  id: string;
+  name: string;
+  model: DeviceModelOption;
+  serialNumber: string;
 }
 
 interface AddDeviceModalProps {
@@ -18,7 +36,20 @@ interface AddDeviceModalProps {
   students?: StudentsType[];
   defaultStudent?: StudentsType | null;
   onClose: () => void;
-  onSubmit: (payload: NewDevicePayload) => Promise<void> | void;
+  /** Throw (or let the API call throw) to show an error in the modal. Resolve to show the success screen. */
+  onSubmit: ({
+    id,
+    name,
+    model,
+    serialNumber,
+  }: {
+    id: string;
+    name: string;
+    model: DeviceModelOption;
+    serialNumber: string;
+  }) => Promise<ApiSuccess<undefined>>;
+  /** Called right after a device was saved, so the page can reload its list. */
+  onAdded?: () => void;
 }
 
 export default function AddDeviceModal({
@@ -27,15 +58,15 @@ export default function AddDeviceModal({
   defaultStudent = null,
   onClose,
   onSubmit,
+  onAdded,
 }: AddDeviceModalProps) {
   const [owner, setOwner] = useState("");
-  const [type, setType] = useState<"Laptop" | "Tablet">("Laptop");
-  const [color, setColor] = useState("");
   const [brand, setBrand] = useState("");
-  const [model, setModel] = useState("");
+  const [model, setModel] = useState<DeviceModelOption>("ASUS");
   const [serialNumber, setSerialNumber] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [done, setDone] = useState<{ name: string; model: string; serial: string; owner: string } | null>(null);
 
   const ownerOptions: StudentsType[] = defaultStudent
     ? [
@@ -44,17 +75,25 @@ export default function AddDeviceModal({
       ]
     : students;
 
-  useEffect(() => {
-    if (!open) return;
-    setOwner(defaultStudent?.student_id ?? students[0]?.student_id ?? "");
-    setType("Laptop");
-    setColor("");
+  const resetForm = () => {
     setBrand("");
-    setModel("");
+    setModel("ASUS");
     setSerialNumber("");
     setError("");
     setSubmitting(false);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    setOwner(defaultStudent?.student_id ?? students[0]?.student_id ?? "");
+    resetForm();
   }, [open, defaultStudent, students]);
+
+  // Only clear the success screen when the modal is opened again. (Not in the effect above: it also runs
+  // when the page reloads its student list after a save, and that would wipe the success message.)
+  useEffect(() => {
+    if (open) setDone(null);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -78,14 +117,14 @@ export default function AddDeviceModal({
     setSubmitting(true);
     try {
       await onSubmit({
-        owner,
-        type,
-        color: color.trim(),
-        brand: brand.trim(),
-        model: model.trim(),
-        serial_number: serialNumber.trim(),
+        id: owner,
+        name: brand.trim(),
+        model,
+        serialNumber: serialNumber.trim(),
       });
-      onClose();
+      const ownerName = ownerOptions.find((s) => s.student_id === owner)?.name ?? owner;
+      setDone({ name: brand.trim(), model, serial: serialNumber.trim(), owner: ownerName });
+      onAdded?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save device.");
     } finally {
@@ -105,6 +144,55 @@ export default function AddDeviceModal({
         className="w-full max-w-md rounded-2xl border border-slate-800/90 bg-[#0b1324] p-6 text-slate-100 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {done ? (
+          /* ---------- Success screen ---------- */
+          <div role="status" aria-live="polite" className="py-2 text-center">
+            <div className="relative mx-auto grid h-16 w-16 place-items-center">
+              <span className="absolute inset-0 animate-[ring_0.9s_ease-out_forwards] rounded-full bg-green-500/30 motion-reduce:hidden" />
+              <span className="relative grid h-16 w-16 animate-[pop_0.5s_cubic-bezier(0.34,1.56,0.64,1)_both] place-items-center rounded-full bg-green-500/15 text-green-400 motion-reduce:animate-none">
+                <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" className="animate-[draw_0.45s_ease-out_0.3s_forwards] [stroke-dasharray:24] [stroke-dashoffset:24] motion-reduce:animate-none motion-reduce:[stroke-dashoffset:0]" />
+                </svg>
+              </span>
+            </div>
+
+            <h2 id="add-device-modal-title" className="mt-4 text-lg font-semibold text-white">
+              Device added successfully
+            </h2>
+            <p className="mt-1 text-sm text-slate-400">
+              {done.name || "The device"} now belongs to {done.owner}.
+            </p>
+
+            <dl className="mt-5 grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 rounded-xl border border-slate-800 bg-[#070d19] p-4 text-left text-sm">
+              <dt className="text-slate-400">Name</dt>
+              <dd className="font-medium text-slate-100">{done.name || <span className="italic text-amber-300">No name</span>}</dd>
+              <dt className="text-slate-400">Model</dt>
+              <dd className="font-medium text-slate-100">{done.model}</dd>
+              <dt className="text-slate-400">Serial number</dt>
+              <dd className="break-all font-mono font-medium text-slate-100">{done.serial}</dd>
+              <dt className="text-slate-400">Owner</dt>
+              <dd className="font-medium text-slate-100">{done.owner}</dd>
+            </dl>
+
+            <div className="mt-6 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => { resetForm(); setDone(null); }}
+                className="cursor-pointer rounded-xl bg-teal-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-teal-400"
+              >
+                Add another device
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="cursor-pointer rounded-xl border border-slate-700/80 bg-slate-800/70 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="add-device-modal-title" className="text-lg font-semibold text-white">
@@ -136,13 +224,14 @@ export default function AddDeviceModal({
           {/* Owner */}
           <div>
             <label htmlFor="device-owner" className="mb-1.5 block text-xs font-medium text-slate-300">
-              Owner
+              <span>Owner <span className="text-red-700">*</span> </span>
             </label>
             <select
               id="device-owner"
               value={owner}
               onChange={(e) => setOwner(e.target.value)}
               className="w-full rounded-xl border border-slate-800 bg-[#070d19] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition focus:border-teal-500"
+              disabled
             >
               {ownerOptions.length > 0 ? (
                 ownerOptions.map((s) => (
@@ -156,73 +245,45 @@ export default function AddDeviceModal({
             </select>
           </div>
 
-          {/* Type & Color */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="device-type" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Type
-              </label>
-              <select
-                id="device-type"
-                value={type}
-                onChange={(e) => setType(e.target.value as "Laptop" | "Tablet")}
-                className="w-full rounded-xl border border-slate-800 bg-[#070d19] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition focus:border-teal-500"
-              >
-                <option value="Laptop">Laptop</option>
-                <option value="Tablet">Tablet</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="device-color" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Color
-              </label>
-              <input
-                id="device-color"
-                type="text"
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                placeholder="e.g. Silver"
-                className="w-full rounded-xl border border-slate-800 bg-[#070d19] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-teal-500"
-              />
-            </div>
-          </div>
-
-          {/* Brand & Model */}
+          {/* Name & Model */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="device-brand" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Brand
+                Name
               </label>
               <input
                 id="device-brand"
                 type="text"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                placeholder="Lenovo"
+                placeholder="ThinkPad E14"
                 className="w-full rounded-xl border border-slate-800 bg-[#070d19] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-teal-500"
               />
             </div>
 
             <div>
               <label htmlFor="device-model" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Model
+                <span>Model <span className="text-red-700">*</span> </span>
               </label>
-              <input
+              <select
                 id="device-model"
-                type="text"
                 value={model}
-                onChange={(e) => setModel(e.target.value)}
-                placeholder="ThinkPad E14"
-                className="w-full rounded-xl border border-slate-800 bg-[#070d19] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-teal-500"
-              />
+                onChange={(e) => setModel(e.target.value as DeviceModelOption)}
+                className="w-full rounded-xl border border-slate-800 bg-[#070d19] px-3.5 py-2.5 text-sm text-slate-100 outline-none transition focus:border-teal-500"
+              >
+                {DEVICE_MODELS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
           {/* Serial number */}
           <div>
             <label htmlFor="device-serial" className="mb-1.5 block text-xs font-medium text-slate-300">
-              Serial number
+              <span>Serial number <span className="text-red-700">*</span> </span>
             </label>
             <input
               id="device-serial"
@@ -253,6 +314,8 @@ export default function AddDeviceModal({
             </button>
           </div>
         </form>
+          </>
+        )}
       </div>
     </div>
   );
