@@ -11,7 +11,7 @@ const NAV: { href: string; label: string; short: string; icon: IconName }[] = [
   { href: "/admin/register-student", label: "Register student", short: "Register", icon: "add" },
   { href: "/admin/devices", label: "Devices", short: "Devices", icon: "laptop" },
   { href: "/admin/gate-activity", label: "Gate activity", short: "Gate", icon: "log" },
-  { href: "/admin/departments", label: "Departments", short: "Depts", icon: "dept" },
+  // { href: "/admin/departments", label: "Departments", short: "Depts", icon: "dept" },
 ];
 
 export default function Sidebar() {
