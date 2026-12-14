@@ -94,7 +94,8 @@ export const GetAllDeviceModel = async ({db=pool}) => {
         ON d.student_ = s.id
         JOIN app.users u
         ON s.user_ = u.id
-        WHERE d.deleted_at IS NULL;
+        WHERE d.deleted_at IS NULL
+        ORDER BY d.created_at DESC;
     `);
     return request.rows;
 };
