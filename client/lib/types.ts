@@ -68,6 +68,7 @@ interface DeviceDeviceType {
   roll_no: number;
   created_at: string;
   updated_at: string | null;
+  created_by: string;
 };
 
 export interface AllDeviceType {

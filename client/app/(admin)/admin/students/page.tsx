@@ -92,6 +92,11 @@ function StudentsContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, students, loading]);
 
+  const submitDevice = async ({id, name, model, serialNumber}: { id: string; name: string; model: string; serialNumber: string; }) => {
+    const req = await api("/api/v1/admin/device", {method: "POST", token: await getToken(), body: {id, model, name, serialNumber}});
+    return req;
+  };
+
   if (loading&&!students.length)
     return <PageLoader title="Loading students" message="Fetching the student list..." />
 
@@ -141,7 +146,7 @@ function StudentsContent() {
       </div>
       <StudentModal student={selectedStudent} onClose={closeStudent} onAddDevice={(stu) => { closeStudent(); setDeviceModalStudent(stu); setAddDeviceOpen(true); }}  />
 
-      <AddDeviceModal open={addDeviceOpen} students={students} defaultStudent={deviceModalStudent} onClose={() => setAddDeviceOpen(false)} onSubmit={async (payload) => { console.log("New device:", payload); }} />
+      <AddDeviceModal open={addDeviceOpen} students={students} defaultStudent={deviceModalStudent} onClose={() => setAddDeviceOpen(false)} onSubmit={submitDevice} />
     </>
   );
 };
