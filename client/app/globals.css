@@ -102,3 +102,46 @@ body {
 @keyframes draw {
   to { stroke-dashoffset: 0; }
 }
+
+/* Paste this at the bottom of app/globals.css (after the Tailwind import).
+   If you already pasted an earlier version, replace the old block with this one. */
+
+@layer components {
+  .muted { @apply text-slate-500 dark:text-slate-400; }
+
+  .card { @apply rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900; }
+
+  .field { @apply grid gap-1.5 text-[13.5px] font-semibold; }
+
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none
+      focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30
+      dark:border-slate-700 dark:bg-slate-900;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm
+      hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-500
+      dark:bg-teal-400 dark:text-teal-950 dark:hover:bg-teal-300;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold
+      hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800;
+  }
+
+  /* Table header: darker band with a clear line under it */
+  .th {
+    @apply border-b border-slate-200 bg-slate-100 px-4 py-3 text-left text-[13px] font-bold text-slate-600
+      dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300;
+  }
+  /* Table cell: a visible line between rows */
+  .td { @apply whitespace-nowrap border-t border-slate-200 px-4 py-3.5 dark:border-slate-700/60; }
+
+  .link-btn { @apply text-left font-semibold hover:text-teal-600 hover:underline dark:hover:text-teal-300; }
+}
+
+/* Striped rows + a teal hover. Add the class "zebra" to a <table>.
+   (Kept outside @layer on purpose, so it also wins over any hover:bg-… classes already on the <tr>.) */
+.zebra tbody tr:nth-child(even) { @apply bg-slate-50 dark:bg-slate-800/30; }
+.zebra tbody tr:hover { @apply bg-teal-50 dark:bg-teal-500/10; }
