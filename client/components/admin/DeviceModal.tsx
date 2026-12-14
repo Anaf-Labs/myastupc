@@ -25,6 +25,8 @@ interface GetHistoryType {
 
 const isIn = (e: DeviceHistoryEvent) => e.type.toUpperCase() === "IN";
 const dayLabel = (t: string) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+// If the server sends an ID instead of a name for `created_by`, we recognise it and show it in a neutral way.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const timeLabel = (t: string) => new Date(t).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
 export default function DeviceModal({ item, onClose }: { item: AllDeviceType | null; onClose: () => void }) {
@@ -66,6 +68,8 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
 
   if (!item) return null;
   const { user, student, device } = item;
+  const creator = device.created_by?.trim();
+  const creatorIsId = !!creator && UUID.test(creator);
 
   // Newest first, grouped by day.
   const sorted = [...history].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
@@ -104,6 +108,22 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
           <Link href={`/admin/students?id=${encodeURIComponent(student.student_id)}`} className="shrink-0 text-sm font-semibold text-teal-700 hover:underline dark:text-teal-300">
             View student
           </Link>
+        </div>
+
+        {/* Who registered it */}
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+          {creator && !creatorIsId ? <Avatar name={creator} /> : <Tile icon="users" />}
+          <div className="min-w-0 flex-1">
+            <p className="muted text-[13px]">Registered by</p>
+            {!creator ? (
+              <p className="font-semibold">Unknown</p>
+            ) : creatorIsId ? (
+              <p className="truncate font-mono text-sm font-semibold" title={creator}>{creator.slice(0, 8)}…</p>
+            ) : (
+              <p className="truncate font-semibold">{formatName(creator)}</p>
+            )}
+          </div>
+          {device.created_at && <time className="muted shrink-0 text-[13px]">{ftime(new Date(device.created_at).getTime())}</time>}
         </div>
 
         {/* Where is it now? */}
