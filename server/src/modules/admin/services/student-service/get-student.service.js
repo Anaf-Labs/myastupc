@@ -1,6 +1,6 @@
 import pool from "../../../../database/postgres.db.js";
 import { GetDeviceModel } from "../../models/device.models.js";
-import { GetAllStudentsModel, GetDepartmentsModel, GetUser } from "../../models/student.models.js";
+import { GetAllStudentsModel, GetDepartmentsModel, GetUserModel } from "../../models/student.models.js";
 
 
 export const getStudentService = async () => {
@@ -10,7 +10,7 @@ export const getStudentService = async () => {
 
     const safeStudents = [];
     for (const student of students) {
-        const creator = (await GetUser({id:student.created_by_})).user;
+        const creator = (await GetUserModel({id:student.created_by_})).user;
         const username = student.student_id.trim().toLowerCase().replace(/\//g, "_")
         const devices = (await GetDeviceModel({db:client, profileId:student.profile_id})).device;
         const safeDevices = [];
