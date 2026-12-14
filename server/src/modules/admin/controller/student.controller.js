@@ -25,7 +25,7 @@ export const registerStudent = async (req, res, next) => {
 export const getDevice = async (req, res, next) => {
     const user = req.user;
 
-    const devices = await getDeviceService();
+    const devices = await getDeviceService({user});
 
     res.status(200).json(devices);
 };
