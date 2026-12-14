@@ -1,6 +1,29 @@
-import { clerkMiddleware } from "@clerk/nextjs/server";
+import { clerkClient, clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-export default clerkMiddleware();
+const isAdminRoute = createRouteMatcher([
+  "/admin(.*)",
+]);
+
+export default clerkMiddleware(async (auth, req) => {
+  if (isAdminRoute(req)) {
+    await auth.protect();
+
+    const { userId } = await auth();
+    if (!userId)
+      await auth.protect();
+
+    if (userId) {
+      const client = await clerkClient();
+      const user = await client.users.getUser(userId);
+  
+      if (user?.publicMetadata?.role!=="admin")
+        return Response.redirect(
+          new URL("/unautorized", req.url),
+        );
+    };
+
+  };
+});
 
 export const config = {
     matcher: [
