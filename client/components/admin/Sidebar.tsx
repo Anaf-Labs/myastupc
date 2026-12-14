@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./ui";
-import Image from "next/image";
 
 const NAV: { href: string; label: string; short: string; icon: IconName }[] = [
   { href: "/admin", label: "Dashboard", short: "Home", icon: "dash" },
