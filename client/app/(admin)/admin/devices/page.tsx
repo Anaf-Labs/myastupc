@@ -9,8 +9,8 @@ import { Avatar, Badge, Empty, SearchBox, Tile, tones } from "@/components/admin
 import DeviceName, { hasName } from "@/components/admin/DeviceName";
 import DeviceModal from "@/components/admin/DeviceModal";
 import ErrorNotice from "@/components/ErrorNotice";
+import DateCell from "@/components/DateCell";
 import PageLoader from "@/components/loading/PageLoader";
-import { fdate } from "@/lib/admin/utils";
 import { api, errorMessage } from "@/lib/api";
 import { formatName } from "@/lib/helper";
 import { AllDeviceType } from "@/lib/types";
@@ -30,6 +30,7 @@ export default function DevicesPage() {
 }
 
 const norm = (v: string) => v.trim().toLowerCase();
+const PARAM = "serial-number"; // the query parameter that opens a device:  /admin/devices?serial-number=PF3K81A2
 
 function DevicesContent() {
   const { getToken } = useAuth();
@@ -42,18 +43,18 @@ function DevicesContent() {
   const [devices, setDevices] = useState<AllDeviceType[]>([]);
   const [q, setQ] = useState("");
 
-  // The URL decides which device is open:  /admin/devices?id=<serial number>
-  const selectedId = searchParams.get("id");
-  const selectedItem = selectedId ? devices.find((d) => norm(d.device.serial_number) === norm(selectedId)) ?? null : null;
+  // The URL decides which device is open:  /admin/devices?serial-number=<serial number>
+  const selectedSerial = searchParams.get(PARAM);
+  const selectedItem = selectedSerial ? devices.find((d) => norm(d.device.serial_number) === norm(selectedSerial)) ?? null : null;
 
   const openDevice = (serial: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("id", serial);
+    params.set(PARAM, serial);
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
   const closeDevice = () => {
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("id");
+    params.delete(PARAM);
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
@@ -94,21 +95,23 @@ function DevicesContent() {
 
       {error && <div className="mb-4"><ErrorNotice message={error} onRetry={getDevices} /></div>}
 
+      {/* The link has ?serial-number=… but no device in the list has that serial number */}
+      {!error && selectedSerial && !selectedItem && (
+        <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <p className="min-w-0 text-sm"><b>No device found</b> with the serial number <span className="break-all font-mono">{selectedSerial}</span>.</p>
+          <button onClick={closeDevice} className="btn-secondary shrink-0">Clear</button>
+        </div>
+      )}
+
       {!error && (
         <>
           <div className="mb-4 flex flex-wrap gap-3">
             <SearchBox value={q} onChange={setQ} placeholder="Search by name, model, serial number or owner" />
           </div>
           <div className="card overflow-x-auto">
-            <table className="w-full border-collapse">
+            <table className="zebra w-full border-collapse">
               <thead>
-                <tr>
-                  <th className="th">Device</th>
-                  <th className="th">Owner</th>
-                  <th className="th">R.no</th>
-                  <th className="th">Registered</th>
-                  <th className="th">Status</th>
-                </tr>
+                <tr><th className="th">Device</th><th className="th">Owner</th><th className="th">Registered</th><th className="th">Status</th></tr>
               </thead>
               <tbody>
                 {rows.map(({ user, student, device }) => (
@@ -118,7 +121,7 @@ function DevicesContent() {
                         <Tile icon="laptop" tone={hasName(device.name) ? "gray" : "amber"} />
                         <span>
                           <button onClick={() => openDevice(device.serial_number)} className="link-btn cursor-pointer" title="See this device’s history">
-                            <DeviceName name={device.name?.toUpperCase()} />
+                            <DeviceName name={device.name.toUpperCase()} />
                           </button>
                           <br /><small className="muted">{device.model} · {device.serial_number}</small>
                         </span>
@@ -133,8 +136,7 @@ function DevicesContent() {
                         </span>
                       </div>
                     </td>
-                    <td className="td">{device.roll_no}</td>
-                    <td className="td">{device.created_at ? fdate(new Date(device.created_at).getTime()) : "—"}</td>
+                    <td className="td"><DateCell value={device.created_at} /></td>
                     <td className="td"><Badge tone={tones.gray}>Soon</Badge></td>
                   </tr>
                 ))}
