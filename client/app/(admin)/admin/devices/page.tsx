@@ -118,7 +118,7 @@ function DevicesContent() {
                         <Tile icon="laptop" tone={hasName(device.name) ? "gray" : "amber"} />
                         <span>
                           <button onClick={() => openDevice(device.serial_number)} className="link-btn cursor-pointer" title="See this device’s history">
-                            <DeviceName name={device.name} />
+                            <DeviceName name={device.name?.toUpperCase()} />
                           </button>
                           <br /><small className="muted">{device.model} · {device.serial_number}</small>
                         </span>
