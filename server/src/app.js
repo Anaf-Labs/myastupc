@@ -18,7 +18,7 @@ const PORT = env.PORT;
 app.use(cors({
     origin: [env.FRONTEND],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "ngrok-skip-browser-warning"],
     credentials: true,
 }));
 app.set("trust proxy", 1);
