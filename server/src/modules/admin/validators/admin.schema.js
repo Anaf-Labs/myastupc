@@ -43,3 +43,8 @@ export const RegisterDeviceSchema = z.object({
     name: z.string().default(""),
     serialNumber: z.string("Serial number of the devices is mandatory."),
 });
+
+export const YearAndMonthSchema = z.object({
+    year: z.string("Year is required."),
+    month: z.string("Month is required."),
+});
