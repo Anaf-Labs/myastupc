@@ -6,10 +6,28 @@ import PageHeader from "@/components/admin/PageHeader";
 import GateEventItem from "@/components/admin/GateEventItem";
 import { Empty } from "@/components/admin/ui";
 import ErrorNotice from "@/components/ErrorNotice";
-import LoadingButton from "@/components/loading/LoadingButton";
 import { Skeleton } from "@/components/loading/Skeleton";
-import { errorMessage } from "@/lib/api";
-import { FIRST_YEAR, GateEventType, getGateLogs, rangeFor } from "@/lib/gateLogs";
+import { api, errorMessage } from "@/lib/api";
+import { FIRST_YEAR, GateEventType } from "@/lib/gateLogs";
+import { DeviceUserType, DeviceStudentType, DeviceDeviceType } from "@/lib/types";
+
+interface TypeForEventExtra {
+  user: DeviceUserType;
+  student: DeviceStudentType;
+  device: DeviceDeviceType;
+  event: {
+    id: string;
+    event: string;
+    created_at: string;
+  };
+};
+
+interface GetEventHistoryType {
+  year: string;
+  month: string;
+  count: number;
+  events: TypeForEventExtra[];
+};
 
 const dayLabel = (t: string) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -21,11 +39,9 @@ export default function GateActivityPage() {
   const [year, setYear] = useState("");   // "" = all time
   const [month, setMonth] = useState(""); // "" = whole year, otherwise "0" (January) to "11" (December)
 
-  const [events, setEvents] = useState<GateEventType[]>([]);
+  const [events, setEvents] = useState<TypeForEventExtra[]>([]);
   const [summary, setSummary] = useState({ count: 0, entering: 0, leaving: 0 });
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
   const [moreError, setMoreError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -50,14 +66,13 @@ export default function GateActivityPage() {
     setError("");
     setMoreError("");
     setEvents([]);
-    setNextCursor(null);
     (async () => {
       try {
-        const page = await getGateLogs({ range: rangeFor(year, month), token: await getToken() });
+        // const page = await getGateLogs({ range: rangeFor(year, month), token: await getToken() });
+        const req = await api<GetEventHistoryType>(`/api/v1/admin/event/${year}/${Number(month)+1}`, { token: await getToken(), });
         if (cancelled) return;
-        setEvents(page.events);
-        setSummary({ count: page.count, entering: page.entering, leaving: page.leaving });
-        setNextCursor(page.nextCursor);
+        setEvents(req.data.events);
+        setSummary({ count: req.data.count, entering: 0, leaving: 0 });
       } catch (e) {
         if (!cancelled) setError(errorMessage(e));
       } finally {
@@ -67,23 +82,7 @@ export default function GateActivityPage() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, year, month, reloadKey]);
-
-  const loadMore = async () => {
-    if (!nextCursor || loadingMore) return;
-    const key = periodKey.current;
-    setLoadingMore(true);
-    setMoreError("");
-    try {
-      const page = await getGateLogs({ range: rangeFor(year, month), cursor: nextCursor, token: await getToken() });
-      if (periodKey.current !== key) return; // the admin moved on
-      setEvents((prev) => [...prev, ...page.events]);
-      setNextCursor(page.nextCursor);
-    } catch (e) {
-      setMoreError(errorMessage(e));
-    } finally {
-      setLoadingMore(false);
-    }
-  };
+  
 
   const changeYear = (v: string) => {
     setYear(v);
@@ -106,10 +105,10 @@ export default function GateActivityPage() {
   const days = useMemo(() => {
     const out: { label: string; events: GateEventType[] }[] = [];
     for (const e of events) {
-      const label = dayLabel(e.created_at);
+      const label = dayLabel(e.event.created_at);
       const last = out[out.length - 1];
-      if (last && last.label === label) last.events.push(e);
-      else out.push({ label, events: [e] });
+      if (last && last.label === label) last.events.push({id:e.event.id, student:{name:e.user.name, student_id:e.student.student_id}, device:e.device, type:e.event.event==="DEVICE_ENTER"?"IN":"OUT", created_at:e.event.created_at});
+      else out.push({ label, events: [{id:e.event.id, student:{name:e.user.name, student_id:e.student.student_id}, device:{name:e.device.name, model:e.device.model, serial_number:e.device.serial_number}, type:e.event.event==="DEVICE_ENTER"?"IN":"OUT", created_at:e.event.created_at }] });
     }
     return out;
   }, [events]);
@@ -132,7 +131,6 @@ export default function GateActivityPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <select value={year} onChange={(e) => changeYear(e.target.value)} aria-label="Year" className="input w-auto min-w-[120px]">
-              <option value="">All time</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
             <select
@@ -179,7 +177,7 @@ export default function GateActivityPage() {
         {!busy && !error && events.length > 0 && (
           <div className="mt-4 flex flex-col items-center gap-2">
             <p className="muted text-[13px]">Showing {events.length} of {summary.count}</p>
-            {nextCursor && <LoadingButton loading={loadingMore} onClick={loadMore} className="btn-secondary">Load more</LoadingButton>}
+            {/* {nextCursor && <LoadingButton loading={loadingMore} onClick={loadMore} className="btn-secondary">Load more</LoadingButton>} */}
             {moreError && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{moreError}</p>}
           </div>
         )}
