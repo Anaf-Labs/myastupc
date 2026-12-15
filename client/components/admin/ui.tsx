@@ -20,7 +20,7 @@ const avatarTones = [
 ];
 
 /* Icons */
-export type IconName = "dash" | "users" | "add" | "laptop" | "tablet" | "log" | "dept" | "search" | "pin" | "warn" | "x" | "plus" | "in" | "out";
+export type IconName = "dash" | "users" | "add" | "laptop" | "tablet" | "log" | "dept" | "search" | "pin" | "warn" | "x" | "plus" | "in" | "out" | "scan" | "clock" | "shield";
 const paths: Record<IconName, ReactNode> = {
   dash: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
   users: <><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M21 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
@@ -36,6 +36,9 @@ const paths: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   in: <path d="M17 7 7 17M16 17H7V8" />,
   out: <path d="M7 17 17 7M8 7h9v9" />,
+  scan: <><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" /><path d="M7 12h10" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  shield: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" />,
 };
 export function Icon({ name, className = "h-[18px] w-[18px]" }: { name: IconName; className?: string }) {
   return (
