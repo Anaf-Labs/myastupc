@@ -62,7 +62,6 @@ export const GetEventTypeModel = async ({db=pool, event}) => {
 };
 
 export const RegisterDeviceEventModel = async ({db=pool, deviceId, creatorId, event}) => {
-    console.log(deviceId, creatorId, event)
     const request = await db.query(`
         INSERT INTO app.events (device_, event, created_by_)
         VALUES ($1, $2, $3)
