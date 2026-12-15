@@ -4,6 +4,10 @@ const isAdminRoute = createRouteMatcher([
   "/admin(.*)",
 ]);
 
+const isCheckRoleRoute = createRouteMatcher([
+  "/check-role(.*)",
+]);
+
 export default clerkMiddleware(async (auth, req) => {
   if (isAdminRoute(req)) {
     await auth.protect();
@@ -22,7 +26,8 @@ export default clerkMiddleware(async (auth, req) => {
         );
     };
 
-  };
+  } else if (isCheckRoleRoute(req))
+      await auth.protect();
 });
 
 export const config = {
