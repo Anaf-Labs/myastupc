@@ -145,3 +145,11 @@ body {
    (Kept outside @layer on purpose, so it also wins over any hover:bg-… classes already on the <tr>.) */
 .zebra tbody tr:nth-child(even) { @apply bg-slate-50 dark:bg-slate-800/30; }
 .zebra tbody tr:hover { @apply bg-teal-50 dark:bg-teal-500/10; }
+
+/* Paste at the bottom of app/globals.css (after the earlier additions). */
+
+/* The line that sweeps up and down the camera view while scanning */
+@keyframes sweep {
+  from { top: 14%; }
+  to   { top: 86%; }
+}
