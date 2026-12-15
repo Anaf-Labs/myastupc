@@ -122,7 +122,8 @@ function DeviceContent() {
     setBusy(type);
     setActionError("");
     try {
-      setDone(await registerEvent(device.serial_number, type, await getToken()));
+      const req = await api<{event: "DEVICE_ENTER" | "DEVICE_EXIT"}>(`/api/v1/guard/device/${device.serial_number}`, { token: await getToken(), body: { event: type === "IN" ? "DEVICE_ENTER" : "DEVICE_EXIT" } });
+      setDone({id: "1", type: req.data.event==="DEVICE_ENTER" ? "IN" : "OUT", device: {name: device.name, model: device.model, serial_number: device.serial_number}, student: {name: user.name, student_id: student.student_id}, created_at: new Date().toLocaleDateString() });
     } catch (e) {
       setActionError(errorMessage(e));
     } finally {
