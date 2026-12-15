@@ -35,3 +35,8 @@ VALUES
     ('LENOVO'),
     ('SAMSUNG'),
     ('OTHER');
+
+INSERT INTO app.event_type (key, description)
+VALUES
+    ('DEVICE_ENTER', 'EVENT FOR DEVICE ENTERING THE CAMPUS'),
+    ('DEVICE_EXIT', 'EVENT FOR DEVICE EXITING THE CAMPUS');
