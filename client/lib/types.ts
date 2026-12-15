@@ -37,7 +37,7 @@ export interface DepartmentsType {
   updated_at: string | null;
 };
 
-interface DeviceUserType {
+export interface DeviceUserType {
   role: string;
   name: string;
   email: string;
@@ -48,7 +48,7 @@ interface DeviceUserType {
   updated_at: string | null;
 };
 
-interface DeviceStudentType {
+export interface DeviceStudentType {
   student_id: string;
   student_code: string | null;
   section: string;
@@ -57,7 +57,7 @@ interface DeviceStudentType {
   updated_at: string | null;
 };
 
-interface DeviceDeviceType {
+export interface DeviceDeviceType {
   model: string;
   name: string;
   serial_number: string;
