@@ -51,3 +51,22 @@ export const GetDeviceModel = async ({db=pool, serialNumber}) => {
     `, [serialNumber]);
     return request.rows[0];
 };
+
+export const GetEventTypeModel = async ({db=pool, event}) => {
+    const request = await db.query(`
+        SELECT *
+        FROM app.event_type
+        WHERE key = $1;    
+    `, [event]);
+    return request.rows[0];
+};
+
+export const RegisterDeviceEventModel = async ({db=pool, deviceId, creatorId, event}) => {
+    console.log(deviceId, creatorId, event)
+    const request = await db.query(`
+        INSERT INTO app.events (device_, event, created_by_)
+        VALUES ($1, $2, $3)
+        RETURNING *;    
+    `, [deviceId, event, creatorId]);
+    return request.rows[0];
+};
