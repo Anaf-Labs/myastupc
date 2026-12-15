@@ -29,6 +29,7 @@ export interface GateEventType {
   id: string;
   type: string;        // "IN" (entered campus) or "OUT" (left campus)
   created_at: string;  // ISO date-time
+  created_by: string;
   device: { name: string | null; model: string; serial_number: string };
   student: { name: string; student_id: string };
 }
@@ -87,6 +88,7 @@ function mockPage(range?: Range, cursor?: string | null): GateLogsPage {
           id: `${at.getTime()}-${i}`,
           type,
           created_at: at.toISOString(),
+          created_by: "Guard Admin",
           device: { name: m.name, model: m.model, serial_number: m.serial_number },
           student: m.student,
         });

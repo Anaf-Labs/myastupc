@@ -18,6 +18,7 @@ interface TypeForEventExtra {
   event: {
     id: string;
     event: string;
+    created_by: string;
     created_at: string;
   };
 };
@@ -104,12 +105,34 @@ export default function GateActivityPage() {
   // Group the loaded events by day (the server already sends them newest first).
   const days = useMemo(() => {
     const out: { label: string; events: GateEventType[] }[] = [];
+
     for (const e of events) {
       const label = dayLabel(e.event.created_at);
       const last = out[out.length - 1];
-      if (last && last.label === label) last.events.push({id:e.event.id, student:{name:e.user.name, student_id:e.student.student_id}, device:e.device, type:e.event.event==="DEVICE_ENTER"?"IN":"OUT", created_at:e.event.created_at});
-      else out.push({ label, events: [{id:e.event.id, student:{name:e.user.name, student_id:e.student.student_id}, device:{name:e.device.name, model:e.device.model, serial_number:e.device.serial_number}, type:e.event.event==="DEVICE_ENTER"?"IN":"OUT", created_at:e.event.created_at }] });
+
+      const event: GateEventType = {
+        id: e.event.id,
+        student: {
+          name: e.user.name,
+          student_id: e.student.student_id,
+        },
+        device: {
+          name: e.device.name,
+          model: e.device.model,
+          serial_number: e.device.serial_number,
+        },
+        type: e.event.event === "DEVICE_ENTER" ? "IN" : "OUT",
+        created_at: e.event.created_at,
+        created_by: e.event.created_by,
+      };
+
+      if (last && last.label === label) {
+        last.events.push(event);
+      } else {
+        out.push({ label, events: [event] });
+      }
     }
+
     return out;
   }, [events]);
 
@@ -125,7 +148,7 @@ export default function GateActivityPage() {
             <p className="muted text-sm">
               {busy || error
                 ? "\u00A0"
-                : `${summary.count} event${summary.count === 1 ? "" : "s"} (${summary.entering} entering, ${summary.leaving} leaving) ${year ? "in " : ""}${period}`}
+                : `${summary.count} event${summary.count === 1 ? "" : "s"} ${year ? "in " : ""}${period}`}
             </p>
           </div>
 
