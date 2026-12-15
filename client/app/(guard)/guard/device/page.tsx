@@ -6,16 +6,20 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import PageHeader from "@/components/admin/PageHeader";
 import DeviceName, { hasName } from "@/components/admin/DeviceName";
-import { Badge, Icon, Tile, tones } from "@/components/admin/ui";
+import { Icon, Tile } from "@/components/admin/ui";
 import ErrorNotice from "@/components/ErrorNotice";
 import SuccessCard from "@/components/SuccessCard";
-import LoadingButton from "@/components/loading/LoadingButton";
 import { Skeleton } from "@/components/loading/Skeleton";
 import Photo from "@/components/guard/Photo";
-import { ApiError, errorMessage } from "@/lib/api";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import type { GateEventType } from "@/lib/gateLogs";
-import { SERIAL_PARAM, getDeviceBySerial, registerEvent, type GuardDeviceInfo } from "@/lib/guard";
+import { SERIAL_PARAM, registerEvent } from "@/lib/guard";
 import { formatName } from "@/lib/helper";
+import { AllDeviceType } from "@/lib/types";
+
+interface GetDeviceResponseType {
+  student: AllDeviceType | null;
+};
 
 // useSearchParams() must sit under a <Suspense> boundary, otherwise `next build` fails for this page.
 export default function GuardDevicePage() {
@@ -44,7 +48,7 @@ function DeviceContent() {
   const { getToken } = useAuth();
   const serial = useSearchParams().get(SERIAL_PARAM)?.trim() ?? "";
 
-  const [info, setInfo] = useState<GuardDeviceInfo | null>(null);
+  const [info, setInfo] = useState<AllDeviceType | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState("");
@@ -64,8 +68,8 @@ function DeviceContent() {
     setDone(null);
     (async () => {
       try {
-        const d = await getDeviceBySerial(serial, await getToken());
-        if (!cancelled) setInfo(d);
+        const req = await api<GetDeviceResponseType>(`/api/v1/guard/device/${serial}`, {token: await getToken()});
+        if (!cancelled) setInfo(req.data.student);
       } catch (e) {
         if (cancelled) return;
         if (e instanceof ApiError && e.status === 404) setNotFound(true);
@@ -108,13 +112,10 @@ function DeviceContent() {
     );
   }
 
-  const { student, device, last_event } = info;
-  const inside = last_event?.type.toUpperCase() === "IN";
-  const next: "IN" | "OUT" = inside ? "OUT" : "IN";
+  const { student, device, user } = info;
 
   const register = async (type: "IN" | "OUT") => {
     if (busy) return;
-    if (last_event?.type.toUpperCase() === type && !window.confirm(`This device is already marked as ${type === "IN" ? "inside" : "outside"} campus. Register it again?`)) return;
     setBusy(type);
     setActionError("");
     try {
@@ -123,7 +124,7 @@ function DeviceContent() {
       setActionError(errorMessage(e));
     } finally {
       setBusy(null);
-    }
+    };
   };
 
   if (done) {
@@ -133,7 +134,7 @@ function DeviceContent() {
         title={entered ? "Entry registered" : "Exit registered"}
         message={`${hasName(device.name) ? device.name : "The device"} ${entered ? "entered" : "left"} campus at ${new Date(done.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.`}
         details={[
-          { label: "Student", value: formatName(student.name) },
+          { label: "Student", value: formatName(user.name) },
           { label: "Student ID", value: student.student_id },
           { label: "Device", value: hasName(device.name) ? device.name : "No name" },
           { label: "Roll no.", value: device.roll_no },
@@ -145,44 +146,113 @@ function DeviceContent() {
         ]}
       />
     );
-  }
-
-  const action = (type: "IN" | "OUT", primary: boolean) => (
-    <LoadingButton
-      key={type}
-      loading={busy === type}
-      disabled={busy !== null}
-      onClick={() => register(type)}
-      className={`${primary ? "btn py-4 text-base" : "btn-secondary py-3"} w-full justify-center`}
-    >
-      <Icon name={type === "IN" ? "in" : "out"} />
-      {type === "IN" ? "Register entry (coming in)" : "Register exit (going out)"}
-    </LoadingButton>
-  );
+  };
 
   return (
     <>
       <PageHeader title="Who owns this device?" sub="Check the person, then register the event." />
 
-      {device.lost && (
-        <div role="alert" className="mb-4 flex items-start gap-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
-          <Icon name="warn" className="mt-0.5 h-5 w-5" />
+      
+    {device.lost && (
+      <div
+        role="alert"
+        aria-live="assertive"
+        className="mb-6 overflow-hidden rounded-2xl border-4 border-red-600 bg-red-50 shadow-lg shadow-red-500/20 dark:border-red-500 dark:bg-red-950"
+      >
+        {/* Emergency Header */}
+        <div className="flex items-center gap-3 bg-red-600 px-5 py-5 text-white">
+          <Icon name="warn" className="h-10 w-10 shrink-0" />
+
           <div>
-            <p className="font-bold">This device was reported lost</p>
-            <p className="text-sm">Don’t let it leave until the admin has been told.</p>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-red-100">
+              Security alert · Immediate action required
+            </p>
+            <h2 className="text-3xl font-black uppercase tracking-tight sm:text-4xl">
+              STOP — LOST DEVICE
+            </h2>
           </div>
         </div>
-      )}
+
+        <div className="space-y-5 p-5 sm:p-6">
+
+          <div className="text-center">
+            <p className="text-4xl font-black uppercase text-red-700 dark:text-red-400 sm:text-5xl">
+              DO NOT RELEASE!
+            </p>
+
+            <p className="mt-3 text-base font-bold text-red-800 dark:text-red-200">
+              THIS COMPUTER HAS BEEN REPORTED LOST.
+            </p>
+          </div>
+
+          {/* Device Identification */}
+          <div className="rounded-xl border-2 border-red-300 bg-white p-4 dark:border-red-800 dark:bg-red-900/30">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-red-600 dark:text-red-300">
+              Reported device
+            </p>
+
+            <p className="text-xl font-black text-gray-900 dark:text-white">
+              {hasName(device.name) ? device.name : device.model}
+            </p>
+
+            <p className="mt-1 break-all text-sm font-semibold text-gray-600 dark:text-gray-300">
+              Serial: {device.serial_number}
+            </p>
+          </div>
+
+          {/* Required Actions */}
+          <div className="rounded-xl bg-red-600 p-4 text-white">
+            <p className="mb-3 text-sm font-black uppercase tracking-wider">
+              Required security action
+            </p>
+
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-lg font-black text-red-600">
+                  1
+                </span>
+                <p className="font-bold">
+                  HOLD THE COMPUTER. Do not allow it to leave campus.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-lg font-black text-red-600">
+                  2
+                </span>
+                <p className="font-bold">
+                  Contact the campus administration immediately.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-lg font-black text-red-600">
+                  3
+                </span>
+                <p className="font-bold">
+                  Hold until ownership is verified and authorized.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-center text-sm font-black uppercase text-red-700 dark:text-red-300">
+            Security priority: Do not release this device.
+          </p>
+        </div>
+      </div>
+    )}
+
 
       <section className="card mb-4 p-5">
         <p className="muted mb-3 text-[13px] font-semibold">Student</p>
         <div className="flex items-center gap-4">
-          <Photo name={student.name} src={student.img} large />
+          <Photo name={user.name} src={user?.img} large />
           <div className="min-w-0">
-            <h2 className="truncate text-xl font-extrabold leading-tight">{formatName(student.name)}</h2>
+            <h2 className="truncate text-xl font-extrabold leading-tight">{formatName(user.name)}</h2>
             <p className="muted text-sm">{student.student_id}</p>
             <p className="muted text-sm">{student.department}{student.section ? ` · Section ${student.section}` : ""}</p>
-            {student.phone && <a href={`tel:${student.phone}`} className="link-btn text-sm">{student.phone}</a>}
+              <a href={`tel:${user.phone}`} className="link-btn text-sm">{user.phone}</a>
           </div>
         </div>
       </section>
@@ -200,21 +270,50 @@ function DeviceContent() {
             <p className="text-xl font-extrabold leading-tight tabular-nums">{device.roll_no}</p>
           </div>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-slate-100 p-3 dark:bg-slate-800">
-          <div>
-            <p className="muted text-[13px]">Right now</p>
-            <small className="muted">{last_event ? `since ${when(last_event.created_at)}` : "No gate activity yet"}</small>
-          </div>
-          {last_event ? (inside ? <Badge tone={tones.green}>Inside campus</Badge> : <Badge tone={tones.gray}>Outside campus</Badge>) : <Badge tone={tones.amber}>Not seen yet</Badge>}
-        </div>
       </section>
 
-      {actionError && <div className="mb-3"><ErrorNotice message={actionError} /></div>}
+      {actionError && (
+        <div className="mb-3">
+          <ErrorNotice message={actionError} />
+        </div>
+      )}
 
-      <div className="grid gap-3">
-        {action(next, true)}
-        {action(next === "IN" ? "OUT" : "IN", false)}
+      <div className="grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() => register("IN")}
+          disabled={!!busy || device.lost}
+          className="flex min-h-16 items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-4 font-bold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {busy === "IN" ? (
+            <span className="animate-spin">◌</span>
+          ) : (
+            <Icon name="in" className="h-5 w-5" />
+          )}
+          Getting In
+        </button>
+
+        <button
+          type="button"
+          onClick={() => register("OUT")}
+          disabled={!!busy || device.lost}
+          className="flex min-h-16 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-4 font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {busy === "OUT" ? (
+            <span className="animate-spin">◌</span>
+          ) : (
+            <Icon name="out" className="h-5 w-5" />
+          )}
+          Getting Out
+        </button>
       </div>
+
+      {device.lost && (
+        <p className="mt-3 text-center text-sm font-semibold text-red-600">
+          Entry and exit registration disabled because this device is reported lost.
+        </p>
+      )}
+
     </>
   );
 }
