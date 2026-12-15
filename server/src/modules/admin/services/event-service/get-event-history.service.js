@@ -15,7 +15,7 @@ export const getEventHistoryService = async ({user, year, month}) => {
             const { id:userId, clerk_id, deleted_at:userDeletedAt, ...safeUser } = user;
             const { id:studentId, created_by_:studentCreatedBy, deleted_at:studentDeletedAt, ...safeStudent } = student;
             const { id:deviceId, created_by_:deviceCreatedBy, deleted_at:deviceDeletedAt, ...safeDevice } = device;
-            const { id:eventId, device_:eventDeviceId, created_by_:eventCreatedBy, ...safeEvent } = event;
+            const { device_:eventDeviceId, created_by_:eventCreatedBy, ...safeEvent } = event;
             sEvents.push({user:safeUser, student:safeStudent, device:safeDevice, event:safeEvent});
         };
 
