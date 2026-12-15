@@ -1,8 +1,9 @@
 import { registerDeviceService } from "../services/device-service/device-registeration.service.js";
 import { getDeviceService } from "../services/device-service/get-device.service.js";
+import { getEventHistoryService } from "../services/event-service/get-event-history.service.js";
 import { getStudentService } from "../services/student-service/get-student.service.js";
 import { registerStudentService } from "../services/student-service/student-registeration.service.js";
-import { RegisterDeviceSchema, RegisterStudentSchema } from "../validators/admin.schema.js";
+import { RegisterDeviceSchema, RegisterStudentSchema, YearAndMonthSchema } from "../validators/admin.schema.js";
 
 export const getStudent = async (req, res, next) => {
     const user = req.user;
@@ -38,4 +39,14 @@ export const registerDevice = async (req, res, next) => {
     const register = await registerDeviceService({user, studentId, model, name, serialNumber});
 
     res.status(201).json(register);
+};
+
+export const getEventHistory = async (req, res, next) => {
+    const user = req.user;
+
+    const { year, month } = YearAndMonthSchema.parse(req.params);
+
+    const events = await getEventHistoryService({user, year, month});
+
+    res.status(200).json(events);
 };
