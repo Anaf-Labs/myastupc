@@ -75,7 +75,7 @@ export async function api<B = undefined>(path: string, { method, body, query, he
   try {
     res = await fetch(url, {
       method: method ?? (hasBody ? "POST" : "GET"),
-      headers: { Accept: "application/json", ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}), ...(hasBody && !isForm ? { "Content-Type": "application/json" } : {}), ...headers },
+      headers: { Accept: "application/json", "ngrok-skip-browser-warning":"true", ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}), ...(hasBody && !isForm ? { "Content-Type": "application/json" } : {}), ...headers },
       body: !hasBody ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       credentials: "same-origin", // sends the Clerk session cookie
       signal,
