@@ -1,6 +1,7 @@
 import pool from "../../../../database/postgres.db.js";
 import { AppError } from "../../../../utils/appError.js";
 import { GetEventHistoryModel } from "../../models/event.models.js";
+import { GetUserModel } from "../../models/student.models.js";
 
 
 export const getEventHistoryService = async ({user, year, month}) => {
@@ -16,7 +17,8 @@ export const getEventHistoryService = async ({user, year, month}) => {
             const { id:studentId, created_by_:studentCreatedBy, deleted_at:studentDeletedAt, ...safeStudent } = student;
             const { id:deviceId, created_by_:deviceCreatedBy, deleted_at:deviceDeletedAt, ...safeDevice } = device;
             const { device_:eventDeviceId, created_by_:eventCreatedBy, ...safeEvent } = event;
-            sEvents.push({user:safeUser, student:safeStudent, device:safeDevice, event:safeEvent});
+            const eventCreator = (await GetUserModel({db:client, id:eventCreatedBy})).user;
+            sEvents.push({user:safeUser, student:safeStudent, device:safeDevice, event:{...safeEvent, created_by:eventCreator.name}});
         };
 
         return {
