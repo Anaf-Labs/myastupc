@@ -7,9 +7,11 @@ import { Avatar, Badge, Icon, Tile, tones } from "@/components/admin/ui";
 import DeviceName, { hasName } from "@/components/admin/DeviceName";
 import ErrorNotice from "@/components/ErrorNotice";
 import { Skeleton } from "@/components/loading/Skeleton";
+import LoadingButton from "@/components/loading/LoadingButton";
 import { ftime } from "@/lib/admin/utils";
 import { api, errorMessage } from "@/lib/api";
 import { formatName } from "@/lib/helper";
+import { downloadSticker, renderSticker } from "@/lib/qrSticker";
 import { AllDeviceType } from "@/lib/types";
 
 // ASSUMPTION: adjust to your server. It should return the gate events of one device.
@@ -35,8 +37,12 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
+  const [qr, setQr] = useState<{ src: string; url: string } | null>(null);
+  const [qrError, setQrError] = useState("");
+  const [downloading, setDownloading] = useState(false);
 
   const serial = item?.device.serial_number;
+  const rollNo = item?.device.roll_no;
 
   // Load the history each time a different device is opened (or "Try again" is pressed).
   useEffect(() => {
@@ -58,6 +64,18 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serial, reload]);
+
+  // Draw the QR sticker preview each time a different device is opened.
+  useEffect(() => {
+    if (!serial) return;
+    let cancelled = false;
+    setQr(null);
+    setQrError("");
+    renderSticker(serial, rollNo ?? "—")
+      .then(({ canvas, url }) => { if (!cancelled) setQr({ src: canvas.toDataURL("image/png"), url }); })
+      .catch(() => { if (!cancelled) setQrError("Could not create the QR code."); });
+    return () => { cancelled = true; };
+  }, [serial, rollNo]);
 
   useEffect(() => {
     if (!item) return;
@@ -81,6 +99,19 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
     else days.push({ label, events: [e] });
   }
   const latest = sorted[0];
+
+  const download = async () => {
+    if (!serial) return;
+    setDownloading(true);
+    setQrError("");
+    try {
+      await downloadSticker(serial, rollNo ?? "—");
+    } catch {
+      setQrError("Could not download the QR code. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-30 grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -124,6 +155,25 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
             )}
           </div>
           {device.created_at && <time className="muted shrink-0 text-[13px]">{ftime(new Date(device.created_at).getTime())}</time>}
+        </div>
+
+        {/* QR sticker */}
+        <div className="mt-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            {qr ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={qr.src} alt={`QR sticker for roll number ${device.roll_no}`} className="h-24 w-auto shrink-0 rounded-lg border border-slate-200 bg-white dark:border-slate-700" />
+            ) : (
+              <Skeleton className="h-24 w-[76px] shrink-0 rounded-lg" />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">QR sticker</p>
+              <small className="muted">Print it about 25 mm wide and stick it under the keyboard. Guards scan it at the gate.</small>
+            </div>
+            <LoadingButton loading={downloading} disabled={!qr} onClick={download} className="btn-secondary shrink-0">Download QR</LoadingButton>
+          </div>
+          {qr && <p className="muted mt-2 break-all font-mono text-[11px]">Opens: {qr.url}</p>}
+          {qrError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{qrError}</p>}
         </div>
 
         {/* Where is it now? */}
