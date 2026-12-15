@@ -28,7 +28,7 @@ export const getStudentService = async () => {
         success: true,
         message: "All students.",
         data: {
-            counts: safeStudents.length,
+            count: safeStudents.length,
             students: safeStudents,
             departments,
         },
