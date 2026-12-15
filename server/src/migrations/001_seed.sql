@@ -6,7 +6,8 @@ VALUES
 INSERT INTO app.roles (key)
 VALUES
     ('ADMIN'),
-    ('STUDENT');
+    ('STUDENT'),
+    ('GUARD');
 
 INSERT INTO app.permissions (key, description)
 VALUES
@@ -20,7 +21,8 @@ VALUES
     ('ADMIN', 'VIEW_STUDENT'),
     ('ADMIN', 'REGISTER_STUDENT'),
     ('ADMIN', 'VIEW_DEVICE'),
-    ('ADMIN', 'REGISTER_DEVICE');
+    ('ADMIN', 'REGISTER_DEVICE'),
+    ('GUARD', 'VIEW_DEVICE');
 
 INSERT INTO app.devices_models (key)
 VALUES
