@@ -69,10 +69,13 @@ function DeviceContent() {
     (async () => {
       try {
         const req = await api<GetDeviceResponseType>(`/api/v1/guard/device/${serial}`, {token: await getToken()});
-        if (!cancelled) setInfo(req.data.student);
+        if (!cancelled) {
+          setInfo(req.data.student);
+          if (!req.data.student)
+            setNotFound(true)
+        };
       } catch (e) {
         if (cancelled) return;
-        if (e instanceof ApiError && e.status === 404) setNotFound(true);
         else setError(errorMessage(e));
       } finally {
         if (!cancelled) setLoading(false);
