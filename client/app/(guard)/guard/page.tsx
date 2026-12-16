@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import PageHeader from "@/components/admin/PageHeader";
-import GateEventItem from "@/components/admin/GateEventItem";
-import { Empty, Icon, tones } from "@/components/admin/ui";
+import { Icon, tones } from "@/components/admin/ui";
 import ErrorNotice from "@/components/ErrorNotice";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { errorMessage } from "@/lib/api";
-import { deviceHref, getSummary, type GuardSummary } from "@/lib/guard";
+import { getSummary, type GuardSummary } from "@/lib/guard";
 
 export default function GuardHomePage() {
   const { getToken } = useAuth();
@@ -66,25 +65,6 @@ export default function GuardHomePage() {
           </div>
         ))}
       </div>
-
-      <section className="card p-5 md:p-[22px]">
-        <h2 className="mb-2 text-[16.5px] font-bold">Latest activity</h2>
-        {loading ? (
-          <div role="status" aria-busy="true" className="space-y-4">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center gap-3">
-                <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
-                <div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-1/2" /><Skeleton className="h-3 w-1/3" /></div>
-              </div>
-            ))}
-            <span className="sr-only">Loading…</span>
-          </div>
-        ) : data?.recent.length ? (
-          <ul>{data.recent.map((e) => <GateEventItem key={e.id} event={e} deviceHref={deviceHref} />)}</ul>
-        ) : (
-          !error && <Empty>Nothing registered yet. Scan a device to get started.</Empty>
-        )}
-      </section>
     </>
   );
 }
