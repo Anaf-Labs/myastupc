@@ -39,7 +39,7 @@ export const GetAllStudentsModel = async ({db=pool}) => {
     return request.rows;
 };
 
-export const GetStudentModel = async ({db=pool, clerkId, studentId, studentCode, studentEmail}) => {
+export const GetStudentModel = async ({db=pool, clerkId, id, studentId, studentCode, studentEmail}) => {
     if (clerkId) {
         const student = await db.query(`
             SELECT s.id AS profile_id, s.*, u.* 
@@ -55,6 +55,22 @@ export const GetStudentModel = async ({db=pool, clerkId, studentId, studentCode,
                 findBy: "clerkId",
             };
     };
+
+    if (id) {
+        const student = await db.query(`
+            SELECT s.id AS profile_id, s.*, u.*
+            FROM app.student_profiles s
+            JOIN app.users u
+            ON u.id = s.user_
+            WHERE s.id = $1 AND s.deleted_at IS NULL;    
+        `, [id]);
+
+        if (student.rows[0])
+            return {
+                student: student.rows[0],
+                findBy: "id",
+            };
+    }
     
     if (studentId) {
         const student = await db.query(`
