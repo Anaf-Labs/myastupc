@@ -69,7 +69,6 @@ export default function GateActivityPage() {
     setEvents([]);
     (async () => {
       try {
-        // const page = await getGateLogs({ range: rangeFor(year, month), token: await getToken() });
         const req = await api<GetEventHistoryType>(`/api/v1/admin/event/${year}/${Number(month)+1}`, { token: await getToken(), });
         if (cancelled) return;
         setEvents(req.data.events);

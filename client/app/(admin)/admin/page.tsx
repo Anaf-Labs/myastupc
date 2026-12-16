@@ -2,27 +2,118 @@
 
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/admin/PageHeader";
-import { LogItem, StudentLink } from "@/components/admin/parts";
-import { Avatar, Empty, Icon, tones, type IconName, type Tone } from "@/components/admin/ui";
-import { useAdmin } from "@/lib/admin/store";
+import { LogItem } from "@/components/admin/parts";
+import { Empty, Icon, tones, type IconName, type Tone } from "@/components/admin/ui";
+import { api, errorMessage } from "@/lib/api";
+import { useAuth } from "@clerk/nextjs";
+import { AllDeviceType, DepartmentsType, DeviceDeviceType, DeviceStudentType, DeviceUserType, StudentsType } from "@/lib/types";
+
+interface GetStudentsType {
+  count: number;
+  students: StudentsType[];
+  departments: DepartmentsType[];
+};
+
+interface GetDevicesType {
+  count: number;
+  devices: AllDeviceType[];
+};
+
+interface TypeForEventExtra {
+  user: DeviceUserType;
+  student: DeviceStudentType;
+  device: DeviceDeviceType;
+  event: {
+    id: string;
+    event: string;
+    created_by: string;
+    created_at: string;
+  };
+};
+
+interface GetEventHistoryType {
+  year: string;
+  month: string;
+  count: number;
+  events: TypeForEventExtra[];
+};
 
 export default function DashboardPage() {
-  const { db, onCampus } = useAdmin();
+  const { getToken } = useAuth();
   // Set after mount: reading the clock while rendering breaks static prerendering.
   const [today, setToday] = useState("");
   useEffect(() => {
     setToday(new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }));
   }, []);
-  const onNow = db.devices.filter((d) => onCampus(d.id)).length;
-  const flagged = db.devices.filter((d) => d.status !== "ACTIVE").length;
-  const noDevice = db.students.filter((s) => !db.devices.some((d) => d.owner === s.id));
-  const recent = [...db.log].sort((a, b) => b.at - a.at).slice(0, 6);
-  const stats: [string, number, IconName, Tone][] = [
-    ["Students", db.students.length, "users", "blue"],
-    ["Devices", db.devices.length, "laptop", "teal"],
-    ["On campus now", onNow, "pin", "green"],
-    ["Lost or blocked", flagged, "warn", "red"],
+
+  const [studentNumber, setStudentNumber] = useState(0);
+  const [studentError, setStudentError] = useState("");
+  const [studentLoading, setStudentLoading] = useState(false);
+
+  const [deviceNumber, setDeviceNumber] = useState(0);
+  const [deviceError, setDeviceError] =  useState("");
+  const [deviceLoading, setDeviceLoading] = useState(false);
+
+  const [events, setEvents] = useState<TypeForEventExtra[]>([]);
+  const [eventError, setEventError] = useState("");
+  const [eventLoading, setEventLoading] = useState(false);
+
+  const stats: [string, number|string, IconName, Tone][] = [
+    ["Students", studentLoading ? "Loading..." : studentError ? "!" : studentNumber , "users", "blue"],
+    ["Devices", deviceLoading ? "Loading..." : deviceError ? "!" : deviceNumber, "laptop", "teal"],
+    ["On campus now", "soon", "pin", "green"],
+    ["Lost or blocked", "soon", "warn", "red"],
   ];
+
+  const getStudents = async () => {
+    if (studentLoading) return;
+    setStudentLoading(true);
+    setStudentError("");
+
+    try {
+      const req = await api<GetStudentsType>("/api/v1/admin/student", { token: await getToken() });
+      setStudentNumber(req.data.count);
+    } catch (error) {
+      setStudentError(errorMessage(error));
+    } finally {
+      setStudentLoading(false);
+    };
+  };
+
+  const getDevices = async () => {
+    if (deviceLoading) return;
+    setDeviceLoading(true);
+    setDeviceError("");
+
+    try {
+      const req = await api<GetDevicesType>("/api/v1/admin/device", { token: await getToken(), })
+      setDeviceNumber(req.data.count);
+    } catch (error) {
+      setDeviceError(errorMessage(error));
+    } finally {
+      setDeviceLoading(false);
+    };
+  };
+
+  const getEvents = async () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = d.getMonth() + 1;
+    try {
+      const req = await api<GetEventHistoryType>(`/api/v1/admin/event/${year}/${month}?limit=7`, { token: await getToken() });
+      setEvents(req.data.events);
+    } catch(error) {
+      setEventError(errorMessage(error));
+    } finally {
+      setEventLoading(false);
+    };
+  };
+
+  useEffect(() => {
+    getStudents();
+    getDevices();
+    getEvents();
+  }, []);
 
   return (
     <>
@@ -41,9 +132,22 @@ export default function DashboardPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="card p-5 md:p-[22px]">
           <h2 className="mb-2 text-[16.5px] font-bold">Recent gate activity</h2>
-          {recent.length ? <ul>{recent.map((l) => <LogItem key={l.id} entry={l} />)}</ul> : <Empty>No gate activity yet. Log the first entry on the Gate activity page.</Empty>}
+          {
+          eventLoading ?
+            <h1>Loading...</h1>
+          :
+            eventError ?
+              <h1>{eventError}</h1>
+          :
+            events.length ? 
+              <ul>
+                {/* @ts-ignore */}
+                {events.map((e) => <LogItem key={e.event.id} entry={{id:e.event.id, type:e.event.event==="DEVICE_ENTER"?"IN":"OUT", device:e.device.name, at:e.event.created_at }} name={e.user.name} />)}
+              </ul> 
+            : 
+              <Empty>No gate activity yet. Log the first entry on the Gate activity page.</Empty>}
         </section>
-        <section className="card p-5 md:p-[22px]">
+        {/* <section className="card p-5 md:p-[22px]">
           <h2 className="mb-2 text-[16.5px] font-bold">Students without a device</h2>
           {noDevice.length ? (
             <ul>
@@ -55,7 +159,7 @@ export default function DashboardPage() {
               ))}
             </ul>
           ) : <Empty>Every student has at least one device.</Empty>}
-        </section>
+        </section> */}
       </div>
     </>
   );
