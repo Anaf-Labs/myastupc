@@ -63,3 +63,12 @@ export const GetEventHistoryModel = async ({db=pool, year, month, limit}) => {
     `, [year, month, limit]);
     return request.rows;
 };
+
+export const GetDeviceEventHistoryModel = async ({db=pool, deviceId}) => {
+    const request = await db.query(`
+        SELECT *
+        FROM app.events
+        WHERE device_ = $1;
+    `, [deviceId]);
+    return request.rows;
+};
