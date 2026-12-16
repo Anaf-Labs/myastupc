@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { requirePermission } from "../../middleware/auth.middleware.js";
-import { getDevice, getEventHistory, getStudent, registerDevice, registerStudent } from "./controller/student.controller.js";
+import { getStudent, registerStudent } from "./controller/student.controller.js";
+import { getDevice, registerDevice } from "./controller/device.controller.js";
+import { getEventHistory } from "./controller/event.controller.js";
 
 const router = Router();
 
