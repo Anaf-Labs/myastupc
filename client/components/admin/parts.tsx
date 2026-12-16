@@ -13,7 +13,7 @@ export function StudentLink({ student }: { student: StudentsType }) {
 }
 
 /** One row in a gate-activity list. */
-export function LogItem({ entry }: { entry: LogEntry }) {
+export function LogItem({ entry, name }: { entry: LogEntry, name: string }) {
   const { dev, stu } = useAdmin();
   const d = dev(entry.device), isIn = entry.type === "IN";
   return (
@@ -21,7 +21,7 @@ export function LogItem({ entry }: { entry: LogEntry }) {
       <Tile icon={isIn ? "in" : "out"} tone={isIn ? "green" : "gray"} />
       <span className="min-w-0 flex-1">
         <b>{d ? dn(d) : "Removed device"}</b> {isIn ? "entered" : "left"} campus
-        <br /><small className="muted">{d && stu(d.owner)?.name}</small>
+        <br /><small className="muted">{name}</small>
       </span>
       <time className="muted text-[13px]">{ftime(entry.at)}</time>
     </li>
