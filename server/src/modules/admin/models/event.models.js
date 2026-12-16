@@ -1,6 +1,6 @@
 import pool from "../../../database/postgres.db.js";
 
-export const GetEventHistoryModel = async ({db=pool, year, month}) => {
+export const GetEventHistoryModel = async ({db=pool, year, month, limit}) => {
     const request = await db.query(`
         SELECT
             json_build_object (
@@ -58,7 +58,8 @@ export const GetEventHistoryModel = async ({db=pool, year, month}) => {
         ON s.user_ = u.id
         WHERE e.created_at >= make_date($1, $2, 1)
                 AND e.created_at < make_date($1, $2, 1) + INTERVAL '1 month'
-        ORDER BY e.created_at DESC;
-    `, [year, month]);
+        ORDER BY e.created_at DESC
+        LIMIT $3;
+    `, [year, month, limit]);
     return request.rows;
 };
