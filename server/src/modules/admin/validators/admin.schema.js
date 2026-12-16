@@ -47,4 +47,5 @@ export const RegisterDeviceSchema = z.object({
 export const YearAndMonthSchema = z.object({
     year: z.string("Year is required."),
     month: z.string("Month is required."),
+    limit: z.string().nullable(),
 });
