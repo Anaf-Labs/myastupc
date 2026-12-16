@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useUser } from "@clerk/nextjs";
 import PageHeader from "@/components/admin/PageHeader";
 import DeviceName, { hasName } from "@/components/admin/DeviceName";
 import { Icon, Tile } from "@/components/admin/ui";
@@ -46,6 +46,7 @@ const when = (t: string) => new Date(t).toLocaleString(undefined, { day: "numeri
 
 function DeviceContent() {
   const { getToken } = useAuth();
+  const { user:clerkUser } = useUser();
   const serial = useSearchParams().get(SERIAL_PARAM)?.trim() ?? "";
 
   const [info, setInfo] = useState<AllDeviceType | null>(null);
@@ -122,8 +123,8 @@ function DeviceContent() {
     setBusy(type);
     setActionError("");
     try {
-      const req = await api<{event: "DEVICE_ENTER" | "DEVICE_EXIT"}>(`/api/v1/guard/device/${device.serial_number}`, { token: await getToken(), body: { event: type === "IN" ? "DEVICE_ENTER" : "DEVICE_EXIT" } });
-      setDone({id: "1", type: req.data.event==="DEVICE_ENTER" ? "IN" : "OUT", device: {name: device.name, model: device.model, serial_number: device.serial_number}, student: {name: user.name, student_id: student.student_id}, created_at: new Date().toLocaleDateString() });
+      const req = await api<{event: "DEVICE_ENTER" | "DEVICE_EXIT"}>(`/api/v1/guard/event/device/${device.serial_number}`, { token: await getToken(), body: { event: type === "IN" ? "DEVICE_ENTER" : "DEVICE_EXIT" } });
+      setDone({id: "1", type: req.data.event==="DEVICE_ENTER" ? "IN" : "OUT", device: {name: device.name, model: device.model, serial_number: device.serial_number}, student: {name: user.name, student_id: student.student_id}, created_at: new Date().toLocaleDateString(), created_by: clerkUser?.fullName||"Guard" });
     } catch (e) {
       setActionError(errorMessage(e));
     } finally {
