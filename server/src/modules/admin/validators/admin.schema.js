@@ -49,3 +49,7 @@ export const YearAndMonthSchema = z.object({
     month: z.string("Month is required."),
     limit: z.string().nullable(),
 });
+
+export const SerialNumberScehma = z.object({
+    serial_number: z.string("Device serial number is a must."),
+});
