@@ -44,9 +44,9 @@ export const registerDevice = async (req, res, next) => {
 export const getEventHistory = async (req, res, next) => {
     const user = req.user;
 
-    const { year, month } = YearAndMonthSchema.parse(req.params);
+    const { year, month, limit } = YearAndMonthSchema.parse({...req.params, limit: req.query.limit||null});
 
-    const events = await getEventHistoryService({user, year, month});
+    const events = await getEventHistoryService({user, year, month, limit});
 
     res.status(200).json(events);
 };
