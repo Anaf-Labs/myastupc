@@ -4,11 +4,11 @@ import { GetEventHistoryModel } from "../../models/event.models.js";
 import { GetUserModel } from "../../models/student.models.js";
 
 
-export const getEventHistoryService = async ({user, year, month}) => {
+export const getEventHistoryService = async ({user, year, month, limit=null}) => {
     const client = await pool.connect();
 
     try {
-        const events = await GetEventHistoryModel({db:client, year, month});
+        const events = await GetEventHistoryModel({db:client, year, month, limit});
         const sEvents = [];
 
         for (const e of events) {
