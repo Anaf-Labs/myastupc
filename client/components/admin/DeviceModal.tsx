@@ -12,20 +12,21 @@ import { ftime } from "@/lib/admin/utils";
 import { api, errorMessage } from "@/lib/api";
 import { formatName } from "@/lib/helper";
 import { downloadSticker, renderSticker } from "@/lib/qrSticker";
-import { AllDeviceType } from "@/lib/types";
+import { AllDeviceType, DevicesType } from "@/lib/types";
 
-// ASSUMPTION: adjust to your server. It should return the gate events of one device.
-const historyUrl = (serial: string) => `/api/v1/admin/device/${encodeURIComponent(serial)}/history`;
 
-export interface DeviceHistoryEvent {
-  type: string;        // "IN" (entered campus) or "OUT" (left campus)
-  created_at: string;  // when it happened
-}
+interface EventsType {
+  event: "DEVICE_ENTER" | "DEVICE_EXIT";
+  created_at: string;
+  created_by: string;
+};
+
 interface GetHistoryType {
-  history: DeviceHistoryEvent[];
-}
+  device: DevicesType;
+  events: EventsType[]
+};
 
-const isIn = (e: DeviceHistoryEvent) => e.type.toUpperCase() === "IN";
+const isIn = (e: EventsType) => e.event === "DEVICE_ENTER";
 const dayLabel = (t: string) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 // If the server sends an ID instead of a name for `created_by`, we recognise it and show it in a neutral way.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,7 +34,7 @@ const timeLabel = (t: string) => new Date(t).toLocaleTimeString(undefined, { hou
 
 export default function DeviceModal({ item, onClose }: { item: AllDeviceType | null; onClose: () => void }) {
   const { getToken } = useAuth();
-  const [history, setHistory] = useState<DeviceHistoryEvent[]>([]);
+  const [history, setHistory] = useState<EventsType[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -41,20 +42,21 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
   const [qrError, setQrError] = useState("");
   const [downloading, setDownloading] = useState(false);
 
-  const serial = item?.device.serial_number;
+  const serialNumber = item?.device.serial_number||"";
   const rollNo = item?.device.roll_no;
 
   // Load the history each time a different device is opened (or "Try again" is pressed).
   useEffect(() => {
-    if (!serial) return;
+    if (!serialNumber) return;
     let cancelled = false; // ignore answers that arrive after the modal moved on
     setHistory([]);
     setError("");
     setLoading(true);
     (async () => {
       try {
-        const req = await api<GetHistoryType>(historyUrl(serial), { token: await getToken() });
-        if (!cancelled) setHistory(req.data.history ?? []);
+        const req = await api<GetHistoryType>(`/api/v1/admin/event/device/${serialNumber}`, { token: await getToken() });
+        setHistory(req.data.events);
+        if (!cancelled) setHistory(req.data.events ?? []);
       } catch (e) {
         if (!cancelled) setError(errorMessage(e));
       } finally {
@@ -63,19 +65,19 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serial, reload]);
+  }, [serialNumber, reload]);
 
   // Draw the QR sticker preview each time a different device is opened.
   useEffect(() => {
-    if (!serial) return;
+    if (!serialNumber) return;
     let cancelled = false;
     setQr(null);
     setQrError("");
-    renderSticker(serial, rollNo ?? "—")
+    renderSticker(serialNumber, rollNo ?? "—")
       .then(({ canvas, url }) => { if (!cancelled) setQr({ src: canvas.toDataURL("image/png"), url }); })
       .catch(() => { if (!cancelled) setQrError("Could not create the QR code."); });
     return () => { cancelled = true; };
-  }, [serial, rollNo]);
+  }, [serialNumber, rollNo]);
 
   useEffect(() => {
     if (!item) return;
@@ -91,7 +93,7 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
 
   // Newest first, grouped by day.
   const sorted = [...history].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  const days: { label: string; events: DeviceHistoryEvent[] }[] = [];
+  const days: { label: string; events: EventsType[] }[] = [];
   for (const e of sorted) {
     const label = dayLabel(e.created_at);
     const last = days[days.length - 1];
@@ -101,11 +103,11 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
   const latest = sorted[0];
 
   const download = async () => {
-    if (!serial) return;
+    if (!serialNumber) return;
     setDownloading(true);
     setQrError("");
     try {
-      await downloadSticker(serial, rollNo ?? "—");
+      await downloadSticker(serialNumber, rollNo ?? "—");
     } catch {
       setQrError("Could not download the QR code. Please try again.");
     } finally {
@@ -212,10 +214,30 @@ export default function DeviceModal({ item, onClose }: { item: AllDeviceType | n
               {day.events.map((e, i) => {
                 const entered = isIn(e);
                 return (
-                  <li key={`${e.created_at}-${i}`} className="flex items-center gap-3 border-b border-slate-100 py-2.5 last:border-0 dark:border-slate-800">
+                  <li
+                    key={`${e.created_at}-${i}`}
+                    className="flex items-center gap-3 border-b border-slate-100 py-2.5 last:border-0 dark:border-slate-800"
+                  >
                     <Tile icon={entered ? "in" : "out"} tone={entered ? "green" : "gray"} />
-                    <span className="min-w-0 flex-1 font-medium">{entered ? "Entered campus" : "Left campus"}</span>
-                    <time className="muted text-[13px]">{timeLabel(e.created_at)}</time>
+
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">
+                        {entered ? "Entered campus" : "Left campus"}
+                      </span>
+
+                      <small className="muted block">
+                        Recorded by:{" "}
+                        <span className="font-medium">
+                          {e.created_by?.trim()
+                            ? formatName(e.created_by)
+                            : "Unknown"}
+                        </span>
+                      </small>
+                    </span>
+
+                    <time className="muted shrink-0 text-[13px]">
+                      {timeLabel(e.created_at)}
+                    </time>
                   </li>
                 );
               })}
