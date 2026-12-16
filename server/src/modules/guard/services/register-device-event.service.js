@@ -24,7 +24,6 @@ export const registerDeviceEventService = async ({user, serialNumber, eventType}
         };
 
     } catch (error) {
-        await client.query(`ROLLBACK`);
         console.error("Error:", error.errors || error);
     
         const message = error.errors?.[0]?.longMessage || error.message;
