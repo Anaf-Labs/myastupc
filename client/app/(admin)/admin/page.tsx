@@ -142,7 +142,7 @@ export default function DashboardPage() {
             events.length ? 
               <ul>
                 {/* @ts-ignore */}
-                {events.map((e) => <LogItem key={e.event.id} entry={{id:e.event.id, type:e.event.event==="DEVICE_ENTER"?"IN":"OUT", device:e.device.name, at:e.event.created_at }} name={e.user.name} />)}
+                {events.map((e) => <LogItem key={e.event.id} entry={{id:e.event.id, type:e.event.event==="DEVICE_ENTER"?"IN":"OUT", device:e.device.name||e.device.model, at:e.event.created_at }} name={e.user.name} />)}
               </ul> 
             : 
               <Empty>No gate activity yet. Log the first entry on the Gate activity page.</Empty>}
