@@ -10,8 +10,14 @@ import ErrorNotice from "@/components/ErrorNotice";
 import { Skeleton } from "@/components/loading/Skeleton";
 import DeviceCard from "@/components/student/DeviceCard";
 import MyDeviceModal from "@/components/student/MyDeviceModal";
-import { errorMessage } from "@/lib/api";
-import { SERIAL_PARAM, getMyDevices, updateMyDevice, type MyDevice } from "@/lib/student";
+import { api, errorMessage } from "@/lib/api";
+import { SERIAL_PARAM } from "@/lib/student";
+import { DeviceDeviceType } from "@/lib/types";
+
+interface DeviceResponseType {
+  count: number;
+  devices: (DeviceDeviceType & { last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null } )[];
+};
 
 // useSearchParams() must sit under a <Suspense> boundary, otherwise `next build` fails for this page.
 export default function MyDevicesPage() {
@@ -39,8 +45,9 @@ function MyDevicesContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [devices, setDevices] = useState<MyDevice[]>([]);
+  const [devices, setDevices] = useState<DeviceResponseType["devices"]>([]);
   const [loaded, setLoaded] = useState(false); // true after the first attempt finishes (success or failure)
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busySerial, setBusySerial] = useState("");
@@ -61,32 +68,38 @@ function MyDevicesContent() {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
-  const load = async () => {
+  const getDevices = async () => {
+    if (loading) return;
+    setLoading(true);
+    setLoaded(false)
     setError("");
-    try {
-      setDevices(await getMyDevices(await getToken()));
+     try {
+      const req = await api<DeviceResponseType>("/api/v1/student/device", { token: await getToken() });
+      setDevices(req.data.devices);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setLoaded(true);
-    }
+      setLoading(false);
+    };
   };
+
   useEffect(() => {
-    load();
+    getDevices();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const changed = (d: MyDevice) => setDevices((list) => list.map((x) => (x.serial_number === d.serial_number ? d : x)));
+  // const changed = (d: DeviceResponseType["devices"]) => setDevices((list) => list.map((x) => (x.serial_number === d.serial_number ? d : x)));
 
-  const toggleLost = async (d: MyDevice) => {
-    const msg = d.lost
+  const toggleLost = async ({serialNumber, lost}: {serialNumber: string; lost: boolean}) => {
+    const msg = lost
       ? "Mark this device as found? Guards will stop seeing the lost warning."
       : "Report this device as lost? Guards will be warned and will stop anyone taking it off campus.";
     if (!window.confirm(msg)) return;
-    setBusySerial(d.serial_number);
+    setBusySerial(serialNumber);
     setActionError("");
     try {
-      changed(await updateMyDevice(d.serial_number, { lost: !d.lost }, await getToken()));
+      // changed(await updateMyDevice(d.serial_number, { lost: !d.lost }, await getToken()));
     } catch (e) {
       setActionError(errorMessage(e));
     } finally {
@@ -103,7 +116,7 @@ function MyDevicesContent() {
         sub={loaded && !error ? `${devices.length} device${devices.length === 1 ? "" : "s"}. Name them, check their history, or report one lost.` : "Your registered laptops and tablets."}
       />
 
-      {error && <ErrorNotice message={error} onRetry={load} />}
+      {error && <ErrorNotice message={error} onRetry={getDevices} />}
       {actionError && <div className="mb-4"><ErrorNotice message={actionError} /></div>}
 
       {!loaded && <CardsSkeleton />}
@@ -117,7 +130,7 @@ function MyDevicesContent() {
       {loaded && !error && (devices.length ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {devices.map((d) => (
-            <DeviceCard key={d.serial_number} device={d} busy={busySerial === d.serial_number} onManage={() => open(d.serial_number)} onToggleLost={() => toggleLost(d)} />
+            <DeviceCard key={d.serial_number} device={d} busy={busySerial === d.serial_number} onManage={() => open(d.serial_number)} onToggleLost={() => toggleLost({lost:d.lost, serialNumber:d.serial_number})} />
           ))}
         </div>
       ) : (
@@ -131,7 +144,7 @@ function MyDevicesContent() {
         </div>
       )}
 
-      <MyDeviceModal device={selected} onClose={close} onChanged={changed} />
+      <MyDeviceModal device={selected} onClose={close} onChanged={() => console.log("changed")} />
     </>
   );
-}
+};
