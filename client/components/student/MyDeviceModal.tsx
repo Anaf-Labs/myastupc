@@ -8,9 +8,8 @@ import ErrorNotice from "@/components/ErrorNotice";
 import HistoryTimeline from "@/components/student/HistoryTimeline";
 import LoadingButton from "@/components/loading/LoadingButton";
 import { Skeleton } from "@/components/loading/Skeleton";
-import { errorMessage } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { downloadSticker, renderSticker } from "@/lib/qrSticker";
-import { getMyHistory, type HistoryEvent } from "@/lib/student";
 import { DeviceDeviceType } from "@/lib/types";
 
 interface Props {
@@ -20,6 +19,11 @@ interface Props {
   onChanged: ({ name, serialNumber }: {name: string; serialNumber: string; }) => Promise<{old_name: string; new_name: string;}>;
   setDevices: React.Dispatch<React.SetStateAction<(DeviceDeviceType & {last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null;})[]>>;
   handleDeviceReport: ({ serialNumber, status }: {serialNumber: string; status: "FOUND" | "LOST"; }) => Promise<{ serial_number: string; status: "FOUND" | "LOST"; }>;
+};
+
+interface DeviceHistoryType {
+  event: "DEVICE_ENTER" | "DEVICE_EXIT"; 
+  created_at: string;
 };
 
 export default function MyDeviceModal({ device, onClose, onChanged, setDevices, handleDeviceReport }: Props) {
@@ -33,7 +37,7 @@ export default function MyDeviceModal({ device, onClose, onChanged, setDevices, 
   const [lostBusy, setLostBusy] = useState(false);
   const [lostError, setLostError] = useState("");
 
-  const [history, setHistory] = useState<HistoryEvent[]>([]);
+  const [history, setHistory] = useState<DeviceHistoryType[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [reload, setReload] = useState(0);
@@ -52,6 +56,7 @@ export default function MyDeviceModal({ device, onClose, onChanged, setDevices, 
 
   // History
   useEffect(() => {
+    if (loadingHistory) return;
     if (!serial) return;
     let cancelled = false;
     setHistory([]);
@@ -59,8 +64,8 @@ export default function MyDeviceModal({ device, onClose, onChanged, setDevices, 
     setLoadingHistory(true);
     (async () => {
       try {
-        const h = await getMyHistory(serial, await getToken());
-        if (!cancelled) setHistory(h);
+        const req = await api<DeviceHistoryType[]>(`/api/v1/student/device/event/${serial}`, { token: await getToken() });
+        if (!cancelled) setHistory(req.data);
       } catch (e) {
         if (!cancelled) setHistoryError(errorMessage(e));
       } finally {
@@ -230,4 +235,4 @@ export default function MyDeviceModal({ device, onClose, onChanged, setDevices, 
       </div>
     </div>
   );
-}
+};
