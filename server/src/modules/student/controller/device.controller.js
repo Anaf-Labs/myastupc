@@ -1,6 +1,7 @@
 import { getAllDeviceService } from "../services/get-device.service.js";
+import { reportDeviceService } from "../services/report-device.service.js";
 import { updateNameDeviceService } from "../services/update-device.service.js";
-import { UpdateNameSchema } from "../validators/student.validators.js";
+import { ReportDeviceSchema, UpdateNameSchema } from "../validators/student.validators.js";
 
 
 export const getAllDevice = async (req, res, next) => {
@@ -19,4 +20,14 @@ export const updateNameDevice = async (req, res, next) => {
     const update = await updateNameDeviceService({user, name:newName, serialNumber});
 
     res.status(200).json(update);
+};
+
+export const reportDevice = async (req, res, next) => {
+    const user = req.user;
+
+    const { status, serial_number:serialNumber } = ReportDeviceSchema.parse(req.body);
+
+    const report = await reportDeviceService({user, serialNumber, status});
+
+    res.status(200).json(report);
 };
