@@ -53,3 +53,14 @@ export const GetDeviceEventsModel = async ({db=pool, deviceId}) => {
     `, [deviceId]);
     return request.rows;
 };
+
+export const UpdateDeviceNameModel = async ({db=pool, name, id}) => {
+    const request = await db.query(`
+        UPDATE app.devices
+        SET name = $1, updated_at = NOW()
+        WHERE id = $2 AND deleted_at IS NULL
+        RETURNING *;
+    `, [name, id]);
+
+    return request.rows[0];
+};
