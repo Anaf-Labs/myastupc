@@ -10,6 +10,7 @@ import { errorHandler } from "./middleware/error.middleware.js";
 import adminRouter from "./modules/admin/admin.routes.js";
 import guardRouter from "./modules/guard/guard.routes.js";
 import guestRouter from "./modules/guest/guest.routes.js";
+import studentRouter from "./modules/student/student.routes.js";
 
 
 const app = express();
@@ -41,6 +42,7 @@ app.get("/api/v1/health", async (req, res, next) => {
 app.use("/api/v1/admin", adminRouter);
 app.use("/api/v1/guard", guardRouter);
 app.use("/api/v1/guest", guestRouter);
+app.use("/api/v1/student", studentRouter);
 
 app.get("/favicon.ico", (req, res, next) => res.status(200).end());
 
