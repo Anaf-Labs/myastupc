@@ -8,8 +8,16 @@ const isCheckRoleRoute = createRouteMatcher([
   "/check-role(.*)",
 ]);
 
+const isStudentRoute = createRouteMatcher([
+  "/student(.*)",
+]);
+
+const isGuardRoute = createRouteMatcher([
+  "/guard(.*)",
+]);
+
 export default clerkMiddleware(async (auth, req) => {
-  if (isAdminRoute(req)) {
+  if (isAdminRoute(req)||isStudentRoute(req)||isGuardRoute(req)) {
     await auth.protect();
 
     const { userId } = await auth();
@@ -19,8 +27,15 @@ export default clerkMiddleware(async (auth, req) => {
     if (userId) {
       const client = await clerkClient();
       const user = await client.users.getUser(userId);
-  
-      if (user?.publicMetadata?.role!=="admin")
+      
+      const authorized = 
+            isAdminRoute(req)
+              ? user?.publicMetadata?.role === "admin"
+              : isStudentRoute(req)
+                ? user?.publicMetadata?.role === "student"
+                : user?.publicMetadata?.role === "guard"
+
+      if (!authorized)
         return Response.redirect(
           new URL("/unautorized", req.url),
         );
