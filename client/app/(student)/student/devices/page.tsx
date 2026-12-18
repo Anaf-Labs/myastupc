@@ -97,15 +97,28 @@ function MyDevicesContent() {
     
   };
 
-  const toggleLost = async ({serialNumber, lost}: {serialNumber: string; lost: boolean}) => {
-    const msg = lost
+  const handleDeviceReport = async ({serialNumber, status}: { serialNumber: string; status: "FOUND" | "LOST" }) => {
+    const req = await api<{serial_number: string; status: "FOUND" | "LOST"}>("/api/v1/student/device/report", { token: await getToken(), method: "POST", body: { serial_number:serialNumber, status } });
+    return req.data;
+  };
+
+  const toggleLost = async ({serialNumber, status}: {serialNumber: string; status: "LOST" | "FOUND"}) => {
+    if (busySerial) return;
+    const msg = status==="LOST"
       ? "Mark this device as found? Guards will stop seeing the lost warning."
       : "Report this device as lost? Guards will be warned and will stop anyone taking it off campus.";
     if (!window.confirm(msg)) return;
     setBusySerial(serialNumber);
     setActionError("");
     try {
-      // changed(await updateMyDevice(d.serial_number, { lost: !d.lost }, await getToken()));
+      const report = await handleDeviceReport({serialNumber, status});
+      setDevices(prev => 
+        prev.map(d => 
+          d.serial_number === serialNumber
+            ? { ...d, lost: report.status==="LOST"?true:false }
+            : d
+        )
+      );
     } catch (e) {
       setActionError(errorMessage(e));
     } finally {
@@ -136,7 +149,7 @@ function MyDevicesContent() {
       {loaded && !error && (devices.length ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {devices.map((d) => (
-            <DeviceCard key={d.serial_number} device={d} busy={busySerial === d.serial_number} onManage={() => open(d.serial_number)} onToggleLost={() => toggleLost({lost:d.lost, serialNumber:d.serial_number})} />
+            <DeviceCard key={d.serial_number} device={d} busy={busySerial === d.serial_number} onManage={() => open(d.serial_number)} onToggleLost={() => toggleLost({status:d.lost?"FOUND":"LOST", serialNumber:d.serial_number})} />
           ))}
         </div>
       ) : (
@@ -150,7 +163,7 @@ function MyDevicesContent() {
         </div>
       )}
 
-      <MyDeviceModal device={selected} onClose={close} onChanged={handleDeviceNameChange} setDevices={setDevices} />
+      <MyDeviceModal device={selected} onClose={close} onChanged={handleDeviceNameChange} setDevices={setDevices} handleDeviceReport={handleDeviceReport} />
     </>
   );
 };
