@@ -289,7 +289,7 @@ export default function AddDeviceModal({
               id="device-serial"
               type="text"
               value={serialNumber}
-              onChange={(e) => setSerialNumber(e.target.value)}
+              onChange={(e) => setSerialNumber(e.target.value.toUpperCase())}
               placeholder="Enter serial number"
               className="w-full rounded-xl border border-slate-800 bg-[#070d19] px-3.5 py-2.5 font-mono text-sm text-slate-100 placeholder:font-sans placeholder:text-slate-500 outline-none transition focus:border-teal-500"
             />
