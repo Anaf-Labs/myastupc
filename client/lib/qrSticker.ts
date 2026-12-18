@@ -22,7 +22,7 @@ const QR_TOP = 70;
 /** The address the QR code opens. */
 export function deviceQrUrl(serial: string, base?: string): string {
   const root = base ?? process.env.NEXT_PUBLIC_FRONTEND_URL ?? (typeof window !== "undefined" ? window.location.origin : "");
-  const url = new URL(root);
+  const url = new URL("/guest/",root);
   url.searchParams.set(QR_PARAM, serial);
   return url.toString();
 }
