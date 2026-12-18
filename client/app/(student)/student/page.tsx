@@ -14,9 +14,11 @@ import { errorMessage } from "@/lib/api";
 import type { GateEventType } from "@/lib/gateLogs";
 import { formatName } from "@/lib/helper";
 import { getMe, getMyActivity, getMyDevices, myDeviceHref, type MyDevice, type MyProfile } from "@/lib/student";
+import { useRouter } from "next/navigation";
 
 export default function StudentHomePage() {
   const { getToken } = useAuth();
+  const router = useRouter();
   const { user } = useUser();
   const { openUserProfile } = useClerk();
 
@@ -29,25 +31,27 @@ export default function StudentHomePage() {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError("");
-    (async () => {
-      try {
-        const token = await getToken();
-        const [m, d, a] = await Promise.all([getMe(token), getMyDevices(token), getMyActivity(token)]);
-        if (cancelled) return;
-        setMe(m);
-        setDevices(d);
-        setActivity(a);
-      } catch (e) {
-        if (!cancelled) setError(errorMessage(e));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // let cancelled = false;
+    // setLoading(true);
+    // setError("");
+    // (async () => {
+    //   try {
+    //     const token = await getToken();
+    //     const [m, d, a] = await Promise.all([getMe(token), getMyDevices(token), getMyActivity(token)]);
+    //     if (cancelled) return;
+    //     setMe(m);
+    //     setDevices(d);
+    //     setActivity(a);
+    //   } catch (e) {
+    //     if (!cancelled) setError(errorMessage(e));
+    //   } finally {
+    //     if (!cancelled) setLoading(false);
+    //   }
+    // })();
+    // return () => { cancelled = true; };
+    // // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    router.replace("/student/devices")
   }, [reload]);
 
   // Set to true on the account when the admin creates it. (Your server clears it after the first password change.)
