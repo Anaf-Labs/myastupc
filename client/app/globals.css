@@ -153,3 +153,39 @@ body {
   from { top: 14%; }
   to   { top: 86%; }
 }
+
+
+/* Paste at the bottom of app/globals.css (after the earlier additions). Used by the home page. */
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(28px, -22px) scale(1.08); }
+}
+@keyframes demo-sweep {
+  from { top: 10%; }
+  to   { top: 86%; }
+}
+@keyframes demo-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes demo-pop {
+  0%   { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes demo-ring {
+  0%   { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes demo-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Smooth scrolling for the "How it works" style links, unless the visitor asked for less motion */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
