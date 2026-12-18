@@ -14,3 +14,7 @@ export const ReportDeviceSchema = z.object({
             ),
     serial_number: z.string("Device serial number is required."),
 });
+
+export const SerialNumberSchema = z.object({
+    serial_number: z.string("Device serial number is a must."),
+});
