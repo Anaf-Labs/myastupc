@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { ChangeEvent, useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
 import DeviceName, { hasName } from "@/components/admin/DeviceName";
 import { Badge, Icon, Tile, tones } from "@/components/admin/ui";
@@ -11,12 +11,13 @@ import { Skeleton } from "@/components/loading/Skeleton";
 import { errorMessage } from "@/lib/api";
 import { downloadSticker, renderSticker } from "@/lib/qrSticker";
 import { getMyHistory, updateMyDevice, type HistoryEvent, type MyDevice } from "@/lib/student";
+import { DeviceDeviceType } from "@/lib/types";
 
 interface Props {
-  device: MyDevice | null;
+  device: DeviceDeviceType & { last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null } | null;
   onClose: () => void;
   /** Called with the updated device after a rename or a lost / found change, so the page can refresh its list. */
-  onChanged: (d: MyDevice) => void;
+  onChanged: (d: DeviceDeviceType & { last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null }) => void;
 }
 
 export default function MyDeviceModal({ device, onClose, onChanged }: Props) {
@@ -97,7 +98,7 @@ export default function MyDeviceModal({ device, onClose, onChanged }: Props) {
     setSaving(true);
     setNameMsg(null);
     try {
-      onChanged(await updateMyDevice(device.serial_number, { name: clean }, await getToken()));
+      // onChanged(await updateMyDevice(device.serial_number, { name: clean }, await getToken()));
       setNameMsg({ ok: true, text: "Name saved." });
     } catch (err) {
       setNameMsg({ ok: false, text: errorMessage(err) });
@@ -114,7 +115,7 @@ export default function MyDeviceModal({ device, onClose, onChanged }: Props) {
     setLostBusy(true);
     setLostError("");
     try {
-      onChanged(await updateMyDevice(device.serial_number, { lost: !device.lost }, await getToken()));
+      // onChanged(await updateMyDevice(device.serial_number, { lost: !device.lost }, await getToken()));
     } catch (err) {
       setLostError(errorMessage(err));
     } finally {

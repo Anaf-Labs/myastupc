@@ -1,16 +1,21 @@
 import DeviceName, { hasName } from "@/components/admin/DeviceName";
 import { Badge, Tile, tones } from "@/components/admin/ui";
 import LoadingButton from "@/components/loading/LoadingButton";
-import type { MyDevice } from "@/lib/student";
+import { DeviceDeviceType } from "@/lib/types";
+
+interface DeviceCardType {
+  device: DeviceDeviceType & { last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null }
+  busy?: boolean; 
+  onManage: () => void; 
+  onToggleLost: () => void;
+};
 
 const redButton =
   "inline-flex items-center gap-2 rounded-xl border border-red-300 bg-white px-4 py-2.5 text-sm font-bold text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-950/40";
 
 /** One of the student's devices, with the two actions they need most: manage it, or report it lost / found. */
-export default function DeviceCard({
-  device, busy, onManage, onToggleLost,
-}: { device: MyDevice; busy?: boolean; onManage: () => void; onToggleLost: () => void }) {
-  const inside = device.last_event?.type.toUpperCase() === "IN";
+export default function DeviceCard({device, busy, onManage, onToggleLost,}: DeviceCardType) {
+  const inside = device?.last_event?.toUpperCase() === "DEVICE_ENTER";
   return (
     <article className={`card flex flex-col gap-4 p-5 ${device.lost ? "!border-2 !border-red-500" : ""}`}>
       <div className="flex items-start gap-3.5">
@@ -34,7 +39,7 @@ export default function DeviceCard({
       </div>
 
       <div className="mt-auto flex flex-wrap gap-2">
-        <button onClick={onManage} className="btn-secondary">Manage</button>
+        <button onClick={onManage} className="btn-secondary cursor-pointer">Manage</button>
         <LoadingButton loading={busy} onClick={onToggleLost} className={device.lost ? "btn" : redButton}>
           {device.lost ? "I found it" : "Report lost"}
         </LoadingButton>
