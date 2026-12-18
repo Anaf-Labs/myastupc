@@ -3,18 +3,28 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import PageHeader from "@/components/admin/PageHeader";
-import GateEventItem from "@/components/admin/GateEventItem";
+import GateEventItem from "@/components/guard/GateEventItem";
 import { Empty } from "@/components/admin/ui";
 import ErrorNotice from "@/components/ErrorNotice";
 import { Skeleton } from "@/components/loading/Skeleton";
-import { errorMessage } from "@/lib/api";
-import { dayKey, deviceHref, getDay, type GuardDay } from "@/lib/guard";
+import { api, errorMessage } from "@/lib/api";
+import { dayKey } from "@/lib/guard";
+import { AllDeviceType } from "@/lib/types";
+
+interface EventsType {
+  event: "DEVICE_ENTER" | "DEVICE_EXIT";
+  created_at: string;
+};
+
+interface EventsResponseType extends AllDeviceType {
+  event: EventsType;
+};
 
 export default function GuardHistoryPage() {
   const { getToken } = useAuth();
   const [today, setToday] = useState("");  // "YYYY-MM-DD", set after mount (the clock isn't read while rendering)
   const [date, setDate] = useState("");
-  const [data, setData] = useState<GuardDay | null>(null);
+  const [data, setData] = useState<EventsResponseType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -32,8 +42,9 @@ export default function GuardHistoryPage() {
     setError("");
     (async () => {
       try {
-        const d = await getDay(date, await getToken());
-        if (!cancelled) setData(d);
+        // const d = await getDay(date, await getToken());
+        const req = await api<EventsResponseType[]>("/api/v1/guard/event", { token: await getToken() });
+        if (!cancelled) setData(req.data);
       } catch (e) {
         if (!cancelled) setError(errorMessage(e));
       } finally {
@@ -44,30 +55,17 @@ export default function GuardHistoryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, reload]);
 
-  const shift = (days: number) => {
-    const [y, m, d] = date.split("-").map(Number);
-    setDate(dayKey(new Date(y, m - 1, d + days)));
-  };
-  const label = date
-    ? (() => { const [y, m, d] = date.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }); })()
-    : "";
   const busy = loading || !date;
 
   return (
     <>
       <PageHeader title="My activity" sub="The events you registered, day by day." />
       <section className="card p-5 md:p-[22px]">
-        <div className="mb-4 flex flex-wrap items-center gap-2.5">
-          <button onClick={() => shift(-1)} disabled={!date} aria-label="Previous day" className="btn-secondary px-3.5">‹</button>
-          <input type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Day" className="input w-auto min-w-[150px] flex-1 sm:flex-none" />
-          <button onClick={() => shift(1)} disabled={!date || date >= today} aria-label="Next day" className="btn-secondary px-3.5 disabled:cursor-not-allowed disabled:opacity-50">›</button>
-          {date && date !== today && <button onClick={() => setDate(today)} className="btn-secondary">Today</button>}
-        </div>
 
         <div className="mb-2">
-          <h2 className="text-[16.5px] font-bold">{label || "\u00A0"}</h2>
+          <h2 className="text-[16.5px] font-bold">Your Event's History</h2>
           <p className="muted text-sm">
-            {busy || error || !data ? "\u00A0" : `${data.count} event${data.count === 1 ? "" : "s"} (${data.entering} entering, ${data.leaving} leaving)`}
+            {busy || error || !data ? "\u00A0" : `${data.length} event${data.length === 1 ? "" : "s"}`}
           </p>
         </div>
 
@@ -86,9 +84,9 @@ export default function GuardHistoryPage() {
           </div>
         )}
 
-        {!busy && !error && data && !data.events.length && <Empty>You didn’t register anything on this day.</Empty>}
-        {!busy && !error && data && data.events.length > 0 && (
-          <ul>{data.events.map((e) => <GateEventItem key={e.id} event={e} deviceHref={deviceHref} />)}</ul>
+        {!busy && !error && data && !data.length && <Empty>You didn’t register anything on this day.</Empty>}
+        {!busy && !error && data && data.length > 0 && (
+          <ul>{data.map((e) => <GateEventItem key={e.event.created_at} data={e} />)}</ul>
         )}
       </section>
     </>
