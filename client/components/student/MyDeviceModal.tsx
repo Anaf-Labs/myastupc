@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@clerk/nextjs";
 import DeviceName, { hasName } from "@/components/admin/DeviceName";
 import { Badge, Icon, Tile, tones } from "@/components/admin/ui";
@@ -10,17 +10,18 @@ import LoadingButton from "@/components/loading/LoadingButton";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { errorMessage } from "@/lib/api";
 import { downloadSticker, renderSticker } from "@/lib/qrSticker";
-import { getMyHistory, updateMyDevice, type HistoryEvent, type MyDevice } from "@/lib/student";
+import { getMyHistory, type HistoryEvent } from "@/lib/student";
 import { DeviceDeviceType } from "@/lib/types";
 
 interface Props {
   device: DeviceDeviceType & { last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null } | null;
   onClose: () => void;
   /** Called with the updated device after a rename or a lost / found change, so the page can refresh its list. */
-  onChanged: (d: DeviceDeviceType & { last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null }) => void;
-}
+  onChanged: ({ name, serialNumber }: {name: string; serialNumber: string; }) => Promise<{old_name: string; new_name: string;}>;
+  setDevices: React.Dispatch<React.SetStateAction<(DeviceDeviceType & {last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null;})[]>>
+};
 
-export default function MyDeviceModal({ device, onClose, onChanged }: Props) {
+export default function MyDeviceModal({ device, onClose, onChanged, setDevices }: Props) {
   const { getToken } = useAuth();
   const serial = device?.serial_number;
   const rollNo = device?.roll_no;
@@ -92,14 +93,22 @@ export default function MyDeviceModal({ device, onClose, onChanged }: Props) {
 
   const saveName = async (e: FormEvent) => {
     e.preventDefault();
+    if (saving) return;
     const clean = name.trim();
     if (!clean) return setNameMsg({ ok: false, text: "Give the device a name." });
     if (clean === device.name) return setNameMsg({ ok: true, text: "That is already its name." });
     setSaving(true);
     setNameMsg(null);
     try {
-      // onChanged(await updateMyDevice(device.serial_number, { name: clean }, await getToken()));
-      setNameMsg({ ok: true, text: "Name saved." });
+      const change = await onChanged({name: clean, serialNumber:device.serial_number});      
+      setDevices(prev => 
+        prev.map(d => 
+          d.serial_number === device.serial_number
+            ? { ...d, name: change.new_name }
+            : d
+        )
+      )
+      setNameMsg({ ok: true, text: `Name changed to ${change.new_name}` });
     } catch (err) {
       setNameMsg({ ok: false, text: errorMessage(err) });
     } finally {
