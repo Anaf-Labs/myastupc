@@ -1,8 +1,11 @@
 import { Router } from "express";
 import { requirePermission } from "../../middleware/auth.middleware.js";
 import { getAllDevice, getDeviceEvent, reportDevice, updateNameDevice } from "./controller/device.controller.js";
+import { getStudentProfile } from "./controller/student.controller.js";
 
 const router = Router();
+
+router.get("/", requirePermission(), getStudentProfile);
 
 router.get("/device", requirePermission("VIEW_OWN_DEVICE"), getAllDevice);
 router.patch("/device", requirePermission("UPDATE_DEVICE"), updateNameDevice);
