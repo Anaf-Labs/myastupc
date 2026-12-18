@@ -9,7 +9,7 @@ export const updateNameDeviceService = async ({user, serialNumber, name}) => {
         if (!student)
             throw new Error("No student found. Invalid account.");
         const device = await GetDeviceModel({db:client, serialNumber});
-        if (!device.device||device.device.student_!==student.id)
+        if (!device||!device.device||device.device.student_!==student.id)
             throw new Error("No device found with the give serial number for the current student account.");
 
         const update = await UpdateDeviceNameModel({db:client, id:device.device.id, name});
