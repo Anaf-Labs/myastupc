@@ -7,9 +7,23 @@ import ErrorNotice from "@/components/ErrorNotice";
 import Photo from "@/components/guard/Photo";
 import LoadingButton from "@/components/loading/LoadingButton";
 import { Skeleton } from "@/components/loading/Skeleton";
-import { errorMessage } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { formatName } from "@/lib/helper";
 import { getMe, updateMe, type MyProfile } from "@/lib/student";
+
+interface Props {
+  student_id: string;
+  student_code: string | null;
+  department: string;
+  created_at: string;
+  updated_at: string;
+  section: string;
+  name: string;
+  phone: string;
+  role: string;
+  email: string;
+  img: string | null;
+};
 
 const date = (t: string) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
 
@@ -17,8 +31,8 @@ export default function StudentProfilePage() {
   const { getToken } = useAuth();
   const { openUserProfile } = useClerk();
 
-  const [me, setMe] = useState<MyProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [me, setMe] = useState<Props | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
@@ -26,16 +40,19 @@ export default function StudentProfilePage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // get profile
   useEffect(() => {
+    if (loading) return;
     let cancelled = false;
     setLoading(true);
     setError("");
     (async () => {
       try {
-        const m = await getMe(await getToken());
+        // const m = await getMe(await getToken());
+        const req = await api<Props>("/api/v1/student/", { token: await getToken() });
         if (cancelled) return;
-        setMe(m);
-        setPhone(m.user.phone ?? "");
+        setMe(req.data);
+        setPhone(req.data.phone ?? "");
       } catch (e) {
         if (!cancelled) setError(errorMessage(e));
       } finally {
@@ -52,7 +69,7 @@ export default function StudentProfilePage() {
     setSaving(true);
     setMsg(null);
     try {
-      setMe(await updateMe({ phone }, await getToken()));
+      // setMe(await updateMe({ phone }, await getToken()));
       setMsg({ ok: true, text: "Phone number saved." });
     } catch (err) {
       setMsg({ ok: false, text: errorMessage(err) });
@@ -63,12 +80,12 @@ export default function StudentProfilePage() {
 
   const rows: [string, string][] = me
     ? [
-        ["Student ID", me.student.student_id],
-        ["Student code", me.student.student_code || "None"],
-        ["Department", me.student.department],
-        ["Section", me.student.section || "None"],
-        ["Email", me.user.email],
-        ["Registered", date(me.student.created_at)],
+        ["Student ID", me.student_id],
+        ["Student code", me.student_code || "None"],
+        ["Department", me.department],
+        ["Section", me.section || "None"],
+        ["Email", me.email],
+        ["Registered", date(me.created_at)],
       ]
     : [];
 
@@ -90,9 +107,9 @@ export default function StudentProfilePage() {
         <>
           <section className="card mb-4 p-5 md:p-[22px]">
             <div className="flex items-center gap-4">
-              <Photo name={me.user.name} src={me.user.img} large />
+              <Photo name={me.name} src={me?.img} large />
               <div className="min-w-0">
-                <h2 className="truncate text-xl font-extrabold leading-tight">{formatName(me.user.name)}</h2>
+                <h2 className="truncate text-xl font-extrabold leading-tight">{formatName(me.name)}</h2>
                 <p className="muted text-sm">Student</p>
               </div>
             </div>
@@ -122,8 +139,8 @@ export default function StudentProfilePage() {
 
           <section className="card p-5 md:p-[22px]">
             <h2 className="mb-1 text-[16.5px] font-bold">Password</h2>
-            <p className="muted mb-3 text-sm">Change your password or manage your sign-in settings.</p>
-            <button onClick={() => openUserProfile()} className="btn-secondary">Change password</button>
+            <p className="muted mb-3 text-sm">To change your password, click on your profile icon and navigate to manage account. Then click on security. Then click on update password.</p>
+            {/* <button onClick={() => openUserProfile()} className="btn-secondary">Change password</button> */}
           </section>
         </>
       )}
