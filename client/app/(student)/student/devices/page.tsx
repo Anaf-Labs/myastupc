@@ -91,6 +91,12 @@ function MyDevicesContent() {
 
   // const changed = (d: DeviceResponseType["devices"]) => setDevices((list) => list.map((x) => (x.serial_number === d.serial_number ? d : x)));
 
+  const handleDeviceNameChange = async ({name, serialNumber}: { name: string; serialNumber: string; }) => {
+    const req = await api<{old_name: string; new_name: string}>("/api/v1/student/device", { token: await getToken(), method: "PATCH", body: { name, serial_number:serialNumber } });
+    return req.data;
+    
+  };
+
   const toggleLost = async ({serialNumber, lost}: {serialNumber: string; lost: boolean}) => {
     const msg = lost
       ? "Mark this device as found? Guards will stop seeing the lost warning."
@@ -144,7 +150,7 @@ function MyDevicesContent() {
         </div>
       )}
 
-      <MyDeviceModal device={selected} onClose={close} onChanged={() => console.log("changed")} />
+      <MyDeviceModal device={selected} onClose={close} onChanged={handleDeviceNameChange} setDevices={setDevices} />
     </>
   );
 };
