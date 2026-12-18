@@ -18,10 +18,11 @@ interface Props {
   onClose: () => void;
   /** Called with the updated device after a rename or a lost / found change, so the page can refresh its list. */
   onChanged: ({ name, serialNumber }: {name: string; serialNumber: string; }) => Promise<{old_name: string; new_name: string;}>;
-  setDevices: React.Dispatch<React.SetStateAction<(DeviceDeviceType & {last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null;})[]>>
+  setDevices: React.Dispatch<React.SetStateAction<(DeviceDeviceType & {last_event: "DEVICE_ENTER" | "DEVICE_EXIT" | null;})[]>>;
+  handleDeviceReport: ({ serialNumber, status }: {serialNumber: string; status: "FOUND" | "LOST"; }) => Promise<{ serial_number: string; status: "FOUND" | "LOST"; }>;
 };
 
-export default function MyDeviceModal({ device, onClose, onChanged, setDevices }: Props) {
+export default function MyDeviceModal({ device, onClose, onChanged, setDevices, handleDeviceReport }: Props) {
   const { getToken } = useAuth();
   const serial = device?.serial_number;
   const rollNo = device?.roll_no;
@@ -124,7 +125,14 @@ export default function MyDeviceModal({ device, onClose, onChanged, setDevices }
     setLostBusy(true);
     setLostError("");
     try {
-      // onChanged(await updateMyDevice(device.serial_number, { lost: !device.lost }, await getToken()));
+      const report = await handleDeviceReport({serialNumber:device.serial_number, status: device.lost ? "FOUND" : "LOST" });
+      setDevices(prev => 
+        prev.map(d => 
+          d.serial_number === device.serial_number
+            ? { ...d, lost: report.status==="LOST"?true:false }
+            : d
+        )
+      );
     } catch (err) {
       setLostError(errorMessage(err));
     } finally {
