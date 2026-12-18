@@ -29,7 +29,7 @@ export interface GateEventType {
   id: string;
   type: string;        // "IN" (entered campus) or "OUT" (left campus)
   created_at: string;  // ISO date-time
-  created_by: string;
+  created_by: string | null;
   device: { name: string | null; model: string; serial_number: string };
   student: { name: string; student_id: string };
 }

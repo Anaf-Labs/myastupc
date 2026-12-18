@@ -31,7 +31,7 @@ export default function GateEventItem({ event }: { event: GateEventType }) {
 
         <br />
         <small className="muted">
-          Recorded by: <span className="font-medium">{formatName(event.created_by)}</span>
+          Recorded by: <span className="font-medium">{formatName(event.created_by||"")}</span>
         </small>
       </span>
 

@@ -1,0 +1,137 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
+import PageHeader from "@/components/admin/PageHeader";
+import { hasName } from "@/components/admin/DeviceName";
+import { Empty } from "@/components/admin/ui";
+import ErrorNotice from "@/components/ErrorNotice";
+import { Skeleton } from "@/components/loading/Skeleton";
+import DeviceCard from "@/components/student/DeviceCard";
+import MyDeviceModal from "@/components/student/MyDeviceModal";
+import { errorMessage } from "@/lib/api";
+import { SERIAL_PARAM, getMyDevices, updateMyDevice, type MyDevice } from "@/lib/student";
+
+// useSearchParams() must sit under a <Suspense> boundary, otherwise `next build` fails for this page.
+export default function MyDevicesPage() {
+  return (
+    <Suspense fallback={<CardsSkeleton />}>
+      <MyDevicesContent />
+    </Suspense>
+  );
+}
+
+function CardsSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="grid gap-4 sm:grid-cols-2">
+      {[0, 1].map((i) => <Skeleton key={i} className="h-44 w-full rounded-2xl" />)}
+      <span className="sr-only">Loading your devices…</span>
+    </div>
+  );
+}
+
+const norm = (v: string) => v.trim().toLowerCase();
+
+function MyDevicesContent() {
+  const { getToken } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [devices, setDevices] = useState<MyDevice[]>([]);
+  const [loaded, setLoaded] = useState(false); // true after the first attempt finishes (success or failure)
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [busySerial, setBusySerial] = useState("");
+
+  // The URL decides which device is open:  /student/devices?serial-number=<serial number>
+  const selectedSerial = searchParams.get(SERIAL_PARAM);
+  const selected = selectedSerial ? devices.find((d) => norm(d.serial_number) === norm(selectedSerial)) ?? null : null;
+
+  const open = (serial: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set(SERIAL_PARAM, serial);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+  const close = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete(SERIAL_PARAM);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
+  const load = async () => {
+    setError("");
+    try {
+      setDevices(await getMyDevices(await getToken()));
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setLoaded(true);
+    }
+  };
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const changed = (d: MyDevice) => setDevices((list) => list.map((x) => (x.serial_number === d.serial_number ? d : x)));
+
+  const toggleLost = async (d: MyDevice) => {
+    const msg = d.lost
+      ? "Mark this device as found? Guards will stop seeing the lost warning."
+      : "Report this device as lost? Guards will be warned and will stop anyone taking it off campus.";
+    if (!window.confirm(msg)) return;
+    setBusySerial(d.serial_number);
+    setActionError("");
+    try {
+      changed(await updateMyDevice(d.serial_number, { lost: !d.lost }, await getToken()));
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setBusySerial("");
+    }
+  };
+
+  const unnamed = devices.filter((d) => !hasName(d.name)).length;
+
+  return (
+    <>
+      <PageHeader
+        title="My devices"
+        sub={loaded && !error ? `${devices.length} device${devices.length === 1 ? "" : "s"}. Name them, check their history, or report one lost.` : "Your registered laptops and tablets."}
+      />
+
+      {error && <ErrorNotice message={error} onRetry={load} />}
+      {actionError && <div className="mb-4"><ErrorNotice message={actionError} /></div>}
+
+      {!loaded && <CardsSkeleton />}
+
+      {loaded && !error && unnamed > 0 && (
+        <div role="status" className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <b>{unnamed === 1 ? "One device has" : `${unnamed} devices have`} no name.</b> Open <b>Manage</b> and give {unnamed === 1 ? "it" : "them"} a name, so you can tell your devices apart.
+        </div>
+      )}
+
+      {loaded && !error && (devices.length ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {devices.map((d) => (
+            <DeviceCard key={d.serial_number} device={d} busy={busySerial === d.serial_number} onManage={() => open(d.serial_number)} onToggleLost={() => toggleLost(d)} />
+          ))}
+        </div>
+      ) : (
+        <div className="card p-5"><Empty>No devices are registered to you yet. Bring your laptop to the admin to get it registered and receive its QR sticker.</Empty></div>
+      ))}
+
+      {loaded && !error && selectedSerial && !selected && (
+        <div role="status" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <p className="min-w-0 text-sm"><b>That device isn’t registered to you</b> (<span className="break-all font-mono">{selectedSerial}</span>).</p>
+          <button onClick={close} className="btn-secondary shrink-0">Clear</button>
+        </div>
+      )}
+
+      <MyDeviceModal device={selected} onClose={close} onChanged={changed} />
+    </>
+  );
+}
