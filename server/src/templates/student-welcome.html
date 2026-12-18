@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>Your ASTU PC Tracker account</title>
 <style>
   :root {
@@ -44,17 +46,24 @@
     border-radius: 6px;
   }
   .tag dl { margin: 0; }
-  .tag dt { font-size: 13px; color: #a9bccd; }
+  .tag dt {
+      font-size: 13px;
+      color: #a9bccd !important;
+  }
   .tag dd {
     margin: 2px 0 16px;
+    color: #ffffff !important;
     font: 600 20px/1.3 ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
     letter-spacing: .02em;
     word-break: break-all;
     user-select: all;
   }
   .tag dd:last-child { margin-bottom: 0; }
-  .tag .hint { margin: 14px 0 0; font-size: 13px; color: #a9bccd; }
-
+  .tag .hint {
+      margin: 14px 0 0;
+      font-size: 13px;
+      color: #a9bccd !important;
+  }
   .cta { padding: 20px 28px 4px; }
   .btn {
     display: inline-block;
@@ -111,10 +120,10 @@
 
     <div class="tag" role="group" aria-label="Your sign-in details">
       <dl>
-        <dt>Username</dt>
-        <dd>{{USERNAME}}</dd>
-        <dt>Default password</dt>
-        <dd>{{DEFAULT_PASSWORD}}</dd>
+        <dt style="color:#a9bccd;">Username</dt>
+        <dd style="color:#ffffff;">{{USERNAME}}</dd>
+        <dt style="color:#a9bccd;">Default password</dt>
+        <dd style="color:#ffffff;">{{DEFAULT_PASSWORD}}</dd>
       </dl>
       <p class="hint">Click a value to select it, then copy.</p>
     </div>
