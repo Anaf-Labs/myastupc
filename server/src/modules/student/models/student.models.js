@@ -15,7 +15,8 @@ export const GetDeviceModel = async ({db=pool, studentId, serialNumber}) => {
         const request = await db.query(`
             SELECT *
             FROM app.devices
-            WHERE student_ = $1 AND deleted_at IS NULL;
+            WHERE student_ = $1 AND deleted_at IS NULL
+            ORDER BY created_at DESC;
         `, [studentId]);
 
         if (request.rows) {
@@ -61,6 +62,17 @@ export const UpdateDeviceNameModel = async ({db=pool, name, id}) => {
         WHERE id = $2 AND deleted_at IS NULL
         RETURNING *;
     `, [name, id]);
+
+    return request.rows[0];
+};
+
+export const ReportDeviceModel = async ({db=pool, id, isLost}) => {
+    const request = await db.query(`
+        UPDATE app.devices
+        SET lost = $1, updated_at = NOW()
+        WHERE id = $2 AND deleted_at IS NULL
+        RETURNING *;    
+    `, [isLost, id]);
 
     return request.rows[0];
 };
