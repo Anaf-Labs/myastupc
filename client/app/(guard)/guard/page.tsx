@@ -51,7 +51,7 @@ export default function GuardHomePage() {
 
       {error && <div className="mb-5"><ErrorNotice message={error} onRetry={() => setReload((n) => n + 1)} /></div>}
 
-      <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4">
+      {/* <div className="mb-5 grid grid-cols-2 gap-3 md:gap-4">
         {[
           { label: "Entered today", value: data?.entering, icon: "in" as const, tone: tones.green },
           { label: "Left today", value: data?.leaving, icon: "out" as const, tone: tones.gray },
@@ -64,7 +64,7 @@ export default function GuardHomePage() {
             </div>
           </div>
         ))}
-      </div>
+      </div> */}
     </>
   );
 }
