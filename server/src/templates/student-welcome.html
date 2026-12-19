@@ -118,15 +118,16 @@
       <p class="lead">You’re registered. Use the details below to sign in for the first time.</p>
     </header>
 
-    <div class="tag" role="group" aria-label="Your sign-in details">
-      <dl>
-        <dt style="color:#a9bccd;">Username</dt>
-        <dd style="color:#ffffff;">{{USERNAME}}</dd>
-        <dt style="color:#a9bccd;">Default password</dt>
-        <dd style="color:#ffffff;">{{DEFAULT_PASSWORD}}</dd>
+    <div class="tag" role="group" aria-label="Your sign-in details" style="margin: 0 28px; padding: 20px 22px; background-color: #17324d; color: #ffffff; border-radius: 6px;">
+      <dl style="margin: 0;">
+        <dt style="font-size: 13px; color: #a9bccd;">Username</dt>
+        <dd style="margin: 2px 0 16px; color: #ffffff; font-family: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace; font-size: 20px; font-weight: 600; letter-spacing: .02em; word-break: break-all;">{{USERNAME}}</dd>
+        <dt style="font-size: 13px; color: #a9bccd;">Default password</dt>
+        <dd style="margin: 2px 0 0; color: #ffffff; font-family: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace; font-size: 20px; font-weight: 600; letter-spacing: .02em; word-break: break-all;">{{DEFAULT_PASSWORD}}</dd>
       </dl>
-      <p class="hint">Click a value to select it, then copy.</p>
+      <p class="hint" style="margin: 14px 0 0; font-size: 13px; color: #a9bccd;">Click a value to select it, then copy.</p>
     </div>
+
 
     <div class="cta">
       <a class="btn" href="{{LOGIN_URL}}">Sign in to PC Tracker</a>
