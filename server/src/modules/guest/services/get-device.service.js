@@ -18,7 +18,7 @@ export const getDeviceService = async ({serialNumber}) => {
             message: "Student device",
             data: {
                 student: { name:user.name, student_id:student.student_id, department:student.department, img:user.img },
-                device: { name:device.name||device.model, serial_number:device.serial_number, roll_no:device.roll_no, lost:device.lost },
+                device: { name:device.name||device.model, serial_number:device.serial_number, roll_no:device.roll_no, lost:device.lost, model: device.model },
             },
         };
 
