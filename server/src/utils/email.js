@@ -10,7 +10,7 @@ const resend = new Resend(env.RESEND_API);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const from_ = "onboarding@resend.dev";
+const from_ = "MyASTUPC <support@nile-os.com>";
 
 
 const get_template = async (filename) => {
