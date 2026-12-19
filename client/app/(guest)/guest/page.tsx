@@ -64,7 +64,6 @@ function Content() {
     setError("");
     (async () => {
       try {
-        // const d = await getPublicDevice(serial);
         const req = await api<DeviceInfoType>(`/api/v1/guest/device/${serial}`);
         if (!cancelled) setInfo(req.data);
       } catch (e) {
