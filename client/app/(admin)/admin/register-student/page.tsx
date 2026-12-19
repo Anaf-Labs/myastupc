@@ -9,7 +9,7 @@ import ErrorNotice from "@/components/ErrorNotice";
 import SuccessCard from "@/components/SuccessCard";
 import PageLoader from "@/components/loading/PageLoader";
 
-const Departments = ["PRE-ENGINEERING"];
+const Departments = ["PRE-ENGINEERING", "PRE-SCIENCE"];
 
 const EMPTY = {
   id: "",
