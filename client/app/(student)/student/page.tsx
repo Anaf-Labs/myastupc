@@ -30,6 +30,9 @@ export default function StudentHomePage() {
   const [reload, setReload] = useState(0);
   const [dismissed, setDismissed] = useState(false);
 
+  if (loading)
+    return;
+
   useEffect(() => {
     // let cancelled = false;
     // setLoading(true);
@@ -140,7 +143,7 @@ export default function StudentHomePage() {
               <span className="sr-only">Loading…</span>
             </div>
           ) : activity.length ? (
-            <ul>{activity.map((e) => <GateEventItem key={e.id} event={e} deviceHref={myDeviceHref} />)}</ul>
+            <ul>{activity.map((e) => <GateEventItem key={e.id} event={e} />)}</ul>
           ) : (
             !error && <Empty>Your devices haven’t gone through the gate yet.</Empty>
           )}
