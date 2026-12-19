@@ -9,7 +9,7 @@ export const getDeviceService = async ({serialNumber}) => {
     try {
         const device = await GetDeviceModel({db:client, serialNumber});
         if (!device)
-            throw new Error("Device not found.");
+            throw new AppError("Device not found.", 404);
         const student = await GetStudentModel({db:client, id:device.student_});
         const user = await GetUserModel({db:client, id:student.user_});
 
@@ -26,7 +26,7 @@ export const getDeviceService = async ({serialNumber}) => {
         console.error("Error:", error.errors || error);
     
         const message = error.errors?.[0]?.longMessage || error.message;
-        throw new AppError(message, error.status || 400);
+        throw new AppError(message, error.statusCode || error.status || 400);
     } finally {
         client.release();
     };
