@@ -9,7 +9,6 @@ import LoadingButton from "@/components/loading/LoadingButton";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { api, errorMessage } from "@/lib/api";
 import { formatName } from "@/lib/helper";
-import { getMe, updateMe, type MyProfile } from "@/lib/student";
 
 interface Props {
   student_id: string;

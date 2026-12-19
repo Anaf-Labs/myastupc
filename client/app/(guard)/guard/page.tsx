@@ -17,23 +17,23 @@ export default function GuardHomePage() {
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError("");
-    (async () => {
-      try {
-        const d = await getSummary(await getToken());
-        if (!cancelled) setData(d);
-      } catch (e) {
-        if (!cancelled) setError(errorMessage(e));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reload]);
+  // useEffect(() => {
+  //   let cancelled = false;
+  //   setLoading(true);
+  //   setError("");
+  //   (async () => {
+  //     try {
+  //       const d = await getSummary(await getToken());
+  //       if (!cancelled) setData(d);
+  //     } catch (e) {
+  //       if (!cancelled) setError(errorMessage(e));
+  //     } finally {
+  //       if (!cancelled) setLoading(false);
+  //     }
+  //   })();
+  //   return () => { cancelled = true; };
+  //   // eslint-disable-next-line react-hooks/exhaustive-deps
+  // }, [reload]);
 
   return (
     <>

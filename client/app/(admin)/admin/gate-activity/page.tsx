@@ -8,16 +8,15 @@ import { Empty } from "@/components/admin/ui";
 import ErrorNotice from "@/components/ErrorNotice";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { api, errorMessage } from "@/lib/api";
-import { FIRST_YEAR, GateEventType } from "@/lib/gateLogs";
 import { DeviceUserType, DeviceStudentType, DeviceDeviceType } from "@/lib/types";
 
-interface TypeForEventExtra {
+interface  TypeForEventExtra {
   user: DeviceUserType;
   student: DeviceStudentType;
   device: DeviceDeviceType;
   event: {
     id: string;
-    event: string;
+    event: "DEVICE_ENTER" | "DEVICE_EXIT";
     created_by: string;
     created_at: string;
   };
@@ -29,6 +28,8 @@ interface GetEventHistoryType {
   count: number;
   events: TypeForEventExtra[];
 };
+
+const FIRST_YEAR = 2026;
 
 const dayLabel = (t: string) => new Date(t).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -103,26 +104,17 @@ export default function GateActivityPage() {
 
   // Group the loaded events by day (the server already sends them newest first).
   const days = useMemo(() => {
-    const out: { label: string; events: GateEventType[] }[] = [];
+    const out: { label: string; events: TypeForEventExtra[] }[] = [];
 
     for (const e of events) {
       const label = dayLabel(e.event.created_at);
       const last = out[out.length - 1];
 
-      const event: GateEventType = {
-        id: e.event.id,
-        student: {
-          name: e.user.name,
-          student_id: e.student.student_id,
-        },
-        device: {
-          name: e.device.name,
-          model: e.device.model,
-          serial_number: e.device.serial_number,
-        },
-        type: e.event.event === "DEVICE_ENTER" ? "IN" : "OUT",
-        created_at: e.event.created_at,
-        created_by: e.event.created_by,
+      const event: TypeForEventExtra = {
+        user: e.user,
+        student: e.student,
+        device: e.device,
+        event: e.event
       };
 
       if (last && last.label === label) {
@@ -192,7 +184,7 @@ export default function GateActivityPage() {
               <span>{day.label}</span>
               <span className="muted font-medium">{day.events.length} event{day.events.length === 1 ? "" : "s"}</span>
             </h3>
-            <ul>{day.events.map((e) => <GateEventItem key={e.id} event={e} />)}</ul>
+            <ul>{day.events.map((e) => <GateEventItem key={e.event.id} data={e} />)}</ul>
           </div>
         ))}
 

@@ -11,14 +11,25 @@ import ErrorNotice from "@/components/ErrorNotice";
 import SuccessCard from "@/components/SuccessCard";
 import { Skeleton } from "@/components/loading/Skeleton";
 import Photo from "@/components/guard/Photo";
-import { api, ApiError, errorMessage } from "@/lib/api";
-import type { GateEventType } from "@/lib/gateLogs";
-import { SERIAL_PARAM, registerEvent } from "@/lib/guard";
+import { api, errorMessage } from "@/lib/api";
 import { formatName } from "@/lib/helper";
-import { AllDeviceType } from "@/lib/types";
+import { AllDeviceType, DeviceDeviceType, DeviceStudentType, DeviceUserType } from "@/lib/types";
+import { SERIAL_PARAM } from "@/lib/guard"; 
 
 interface GetDeviceResponseType {
   student: AllDeviceType | null;
+};
+
+interface  TypeForEventExtra {
+  user: DeviceUserType;
+  student: DeviceStudentType;
+  device: DeviceDeviceType;
+  event: {
+    id: string;
+    event: "DEVICE_ENTER" | "DEVICE_EXIT";
+    created_by: string;
+    created_at: string;
+  };
 };
 
 // useSearchParams() must sit under a <Suspense> boundary, otherwise `next build` fails for this page.
@@ -46,7 +57,6 @@ const when = (t: string) => new Date(t).toLocaleString(undefined, { day: "numeri
 
 function DeviceContent() {
   const { getToken } = useAuth();
-  const { user:clerkUser } = useUser();
   const serial = useSearchParams().get(SERIAL_PARAM)?.trim() ?? "";
 
   const [info, setInfo] = useState<AllDeviceType | null>(null);
@@ -57,7 +67,7 @@ function DeviceContent() {
 
   const [busy, setBusy] = useState<"IN" | "OUT" | null>(null);
   const [actionError, setActionError] = useState("");
-  const [done, setDone] = useState<GateEventType | null>(null);
+  const [done, setDone] = useState<TypeForEventExtra | null>(null);
 
   useEffect(() => {
     if (!serial) { setLoading(false); return; }
@@ -124,7 +134,46 @@ function DeviceContent() {
     setActionError("");
     try {
       const req = await api<{event: "DEVICE_ENTER" | "DEVICE_EXIT"}>(`/api/v1/guard/event/device/${device.serial_number}`, { token: await getToken(), body: { event: type === "IN" ? "DEVICE_ENTER" : "DEVICE_EXIT" } });
-      setDone({id: "1", type: req.data.event==="DEVICE_ENTER" ? "IN" : "OUT", device: {name: device.name, model: device.model, serial_number: device.serial_number}, student: {name: user.name, student_id: student.student_id}, created_at: new Date().toLocaleDateString(), created_by: clerkUser?.fullName||"Guard" });
+      const now = new Date()
+      setDone({
+        event: { 
+          id:"0", 
+          created_at:now.toISOString(), 
+          created_by:"", 
+          event: req.data.event 
+        }, 
+        device: {
+          name: device.name, 
+          model: device.model, 
+          serial_number: device.serial_number, 
+          created_at:device.created_at, 
+          created_by:device.created_by, 
+          img_1:device.img_1, 
+          img_2:device.img_2, 
+          img_3:device.img_3, 
+          lost:device.lost, 
+          roll_no:device.roll_no, 
+          updated_at:device.updated_at
+        }, 
+        user: {
+          name:user.name, 
+          created_at:user.created_at, 
+          email:user.email, 
+          gender:user.gender, 
+          img:user.img, 
+          phone:user.phone, 
+          role:user.role, 
+          updated_at:user.updated_at
+        }, 
+        student: {
+          student_id: student.student_id, 
+          created_at:student.created_at, 
+          department:student.department, 
+          section:student.section, 
+          student_code:student.student_code, 
+          updated_at:student.updated_at,
+        }, 
+    });
     } catch (e) {
       setActionError(errorMessage(e));
     } finally {
@@ -133,17 +182,17 @@ function DeviceContent() {
   };
 
   if (done) {
-    const entered = done.type.toUpperCase() === "IN";
+    const entered = done.event.event === "DEVICE_ENTER";
     return (
       <SuccessCard
         title={entered ? "Entry registered" : "Exit registered"}
-        message={`${hasName(device.name) ? device.name : "The device"} ${entered ? "entered" : "left"} campus at ${new Date(done.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.`}
+        message={`${hasName(device.name) ? device.name : "The device"} ${entered ? "entered" : "left"} campus at ${new Date(done.event.created_at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}.`}
         details={[
           { label: "Student", value: formatName(user.name) },
           { label: "Student ID", value: student.student_id },
           { label: "Device", value: hasName(device.name) ? device.name : "No name" },
           { label: "Roll no.", value: device.roll_no },
-          { label: "Time", value: when(done.created_at) },
+          { label: "Time", value: when(done.event.created_at) },
         ]}
         actions={[
           { label: "Scan next device", icon: "scan", href: "/guard/scan" },

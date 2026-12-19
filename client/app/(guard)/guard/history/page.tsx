@@ -8,7 +8,6 @@ import { Empty } from "@/components/admin/ui";
 import ErrorNotice from "@/components/ErrorNotice";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { api, errorMessage } from "@/lib/api";
-import { dayKey } from "@/lib/guard";
 import { AllDeviceType } from "@/lib/types";
 
 interface EventsType {
@@ -19,6 +18,8 @@ interface EventsType {
 interface EventsResponseType extends AllDeviceType {
   event: EventsType;
 };
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export default function GuardHistoryPage() {
   const { getToken } = useAuth();

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAuth, useClerk, useUser } from "@clerk/nextjs";
 import PageHeader from "@/components/admin/PageHeader";
-import GateEventItem from "@/components/admin/GateEventItem";
+import GateEventItem from "@/components/student/GateEventItem";
 import { hasName } from "@/components/admin/DeviceName";
 import { Empty, Icon, tones, type IconName } from "@/components/admin/ui";
 import ErrorNotice from "@/components/ErrorNotice";
@@ -15,6 +15,19 @@ import type { GateEventType } from "@/lib/gateLogs";
 import { formatName } from "@/lib/helper";
 import { getMe, getMyActivity, getMyDevices, myDeviceHref, type MyDevice, type MyProfile } from "@/lib/student";
 import { useRouter } from "next/navigation";
+import { DeviceDeviceType, DeviceStudentType, DeviceUserType } from "@/lib/types";
+
+interface  TypeForEventExtra {
+  user: DeviceUserType;
+  student: DeviceStudentType;
+  device: DeviceDeviceType;
+  event: {
+    id: string;
+    event: "DEVICE_ENTER" | "DEVICE_EXIT";
+    created_by: string;
+    created_at: string;
+  };
+};
 
 export default function StudentHomePage() {
   const { getToken } = useAuth();
@@ -23,12 +36,16 @@ export default function StudentHomePage() {
   const { openUserProfile } = useClerk();
 
   const [me, setMe] = useState<MyProfile | null>(null);
-  const [devices, setDevices] = useState<MyDevice[]>([]);
-  const [activity, setActivity] = useState<GateEventType[]>([]);
+  const [devices, setDevices] = useState<DeviceDeviceType[]>([]);
+  const [activity, setActivity] = useState<TypeForEventExtra[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    router.replace("/student/devices")
+  }, []);
 
   if (loading)
     return;
@@ -54,13 +71,12 @@ export default function StudentHomePage() {
     // return () => { cancelled = true; };
     // // eslint-disable-next-line react-hooks/exhaustive-deps
 
-    router.replace("/student/devices")
   }, [reload]);
 
   // Set to true on the account when the admin creates it. (Your server clears it after the first password change.)
   const mustChangePassword = user?.publicMetadata?.mustChangePassword === true && !dismissed;
 
-  const inside = devices.filter((d) => d.last_event?.type.toUpperCase() === "IN").length;
+  const inside = activity.filter((e) => e.event.event === "DEVICE_ENTER").length;
   const lost = devices.filter((d) => d.lost);
   const unnamed = devices.filter((d) => !hasName(d.name)).length;
   const stats: { label: string; value: number; icon: IconName; tone: string }[] = [
@@ -143,7 +159,7 @@ export default function StudentHomePage() {
               <span className="sr-only">Loading…</span>
             </div>
           ) : activity.length ? (
-            <ul>{activity.map((e) => <GateEventItem key={e.id} event={e} />)}</ul>
+            <ul>{activity.map((e) => <GateEventItem key={e.event.id} data={e} />)}</ul>
           ) : (
             !error && <Empty>Your devices haven’t gone through the gate yet.</Empty>
           )}
