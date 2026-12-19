@@ -21,7 +21,7 @@
 
 import { api } from "@/lib/api";
 
-export const USE_MOCK = true; // set to false once the endpoint is ready
+export const USE_MOCK = false; // set to false once the endpoint is ready
 export const FIRST_YEAR = 2026; // earliest year offered in the year select
 export const PAGE_SIZE = 30;
 

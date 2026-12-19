@@ -4,12 +4,25 @@ import DeviceName from "@/components/admin/DeviceName";
 import { Tile } from "@/components/admin/ui";
 import type { GateEventType } from "@/lib/gateLogs";
 import { formatName } from "@/lib/helper";
+import { DeviceDeviceType, DeviceStudentType, DeviceUserType } from "@/lib/types";
+
+interface  TypeForEventExtra {
+  user: DeviceUserType;
+  student: DeviceStudentType;
+  device: DeviceDeviceType;
+  event: {
+    id: string;
+    event: "DEVICE_ENTER" | "DEVICE_EXIT";
+    created_by: string;
+    created_at: string;
+  };
+};
 
 /** One row in the gate activity list. */
-export default function GateEventItem({ event }: { event: GateEventType }) {
-  const entered = event.type.toUpperCase() === "IN";
-  const { device, student } = event;
-  const d = new Date(event.created_at);
+export default function GateEventItem({ data }: { data: TypeForEventExtra }) {
+  const entered = data.event.event === "DEVICE_ENTER";
+  const { device, student, user } = data;
+  const d = new Date(data.event.created_at);
 
   return (
     <li className="flex items-center gap-3 rounded-xl px-3 py-3 even:bg-slate-50 hover:bg-teal-50 dark:even:bg-slate-800/30 dark:hover:bg-teal-500/10">
@@ -26,12 +39,12 @@ export default function GateEventItem({ event }: { event: GateEventType }) {
 
         <br />
         <small className="muted">
-          {formatName(student.name)} · {student.student_id}
+          {formatName(user.name)} · {student.student_id}
         </small>
 
         <br />
         <small className="muted">
-          Recorded by: <span className="font-medium">{formatName(event.created_by||"")}</span>
+          Recorded by: <span className="font-medium">{formatName(data.event.created_by||"")}</span>
         </small>
       </span>
 
