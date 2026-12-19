@@ -109,6 +109,8 @@ function toEvent(d: MockDevice, type: string, at: number): GateEventType {
     id: `${at}-${d.device.serial_number}`, type, created_at: new Date(at).toISOString(),
     device: { name: d.device.name, model: d.device.model, serial_number: d.device.serial_number },
     student: { name: d.student.name, student_id: d.student.student_id },
+    created_by: "guard",
+    
   };
 }
 function log(): GateEventType[] {
