@@ -16,7 +16,7 @@
 import { api, ApiError } from "@/lib/api";
 import type { GateEventType } from "@/lib/gateLogs";
 
-export const USE_MOCK = true; // set to false once the endpoints exist
+export const USE_MOCK = false; // set to false once the endpoints exist
 export const SERIAL_PARAM = "serial-number";
 
 export interface MyProfile {
