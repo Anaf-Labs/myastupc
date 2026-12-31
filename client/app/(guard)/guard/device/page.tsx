@@ -14,7 +14,7 @@ import Photo from "@/components/guard/Photo";
 import { api, errorMessage } from "@/lib/api";
 import { formatName } from "@/lib/helper";
 import { AllDeviceType, DeviceDeviceType, DeviceStudentType, DeviceUserType } from "@/lib/types";
-import { SERIAL_PARAM } from "@/lib/guard"; 
+import { SERIAL_PARAM } from "@/lib/types"; 
 
 interface GetDeviceResponseType {
   student: AllDeviceType | null;
