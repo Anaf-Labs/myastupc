@@ -11,9 +11,8 @@ import ErrorNotice from "@/components/ErrorNotice";
 import Photo from "@/components/guard/Photo";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { errorMessage } from "@/lib/api";
-import type { GateEventType } from "@/lib/gateLogs";
 import { formatName } from "@/lib/helper";
-import { getMe, getMyActivity, getMyDevices, myDeviceHref, type MyDevice, type MyProfile } from "@/lib/student";
+import { type MyProfile } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { DeviceDeviceType, DeviceStudentType, DeviceUserType } from "@/lib/types";
 
@@ -46,9 +45,6 @@ export default function StudentHomePage() {
   useEffect(() => {
     router.replace("/student/devices")
   }, []);
-
-  if (loading)
-    return;
 
   useEffect(() => {
     // let cancelled = false;

@@ -11,7 +11,7 @@ import { Skeleton } from "@/components/loading/Skeleton";
 import DeviceCard from "@/components/student/DeviceCard";
 import MyDeviceModal from "@/components/student/MyDeviceModal";
 import { api, errorMessage } from "@/lib/api";
-import { SERIAL_PARAM } from "@/lib/student";
+import { SERIAL_PARAM } from "@/lib/types";
 import { DeviceDeviceType } from "@/lib/types";
 
 interface DeviceResponseType {
