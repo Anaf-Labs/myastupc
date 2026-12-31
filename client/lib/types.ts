@@ -76,3 +76,18 @@ export interface AllDeviceType {
   student: DeviceStudentType;
   device: DeviceDeviceType;
 };
+
+export interface MyProfile {
+  user: { name: string; email: string; phone: string; gender: string; img: string | null };
+  student: { student_id: string; student_code: string | null; section: string; department: string; created_at: string };
+}
+
+export const SERIAL_PARAM = "serial-number";
+
+export interface PublicDeviceInfo {
+  student: { name: string; student_id: string; department: string; img: string | null };
+  device: { name: string | null; model: string; serial_number: string; roll_no: number; lost: boolean };
+}
+
+export type DeviceStatus = "ACTIVE" | "LOST" | "BLOCKED";
+export interface LogEntry { id: string; device: string; type: "IN" | "OUT"; at: number }
