@@ -12,7 +12,8 @@ import ErrorNotice from "@/components/ErrorNotice";
 import GuestDevice from "@/components/guest/GuestDevice";
 import { Skeleton } from "@/components/loading/Skeleton";
 import { api, ApiError, errorMessage } from "@/lib/api";
-import { SERIAL_PARAM, deviceHref } from "@/lib/guard";
+import { deviceHref } from "@/lib/guard";
+import { SERIAL_PARAM } from "@/lib/types"
 import { SITE } from "@/lib/site";
 
 export interface DeviceInfoType {
