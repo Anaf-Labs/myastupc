@@ -2,7 +2,7 @@ import DeviceName, { hasName } from "@/components/admin/DeviceName";
 import { Icon, Tile } from "@/components/admin/ui";
 import Photo from "@/components/guard/Photo";
 import { formatName } from "@/lib/helper";
-import type { PublicDeviceInfo } from "@/lib/guard";
+import type { PublicDeviceInfo } from "@/lib/types";
 import { SITE } from "@/lib/site";
 
 /** The big red box for a lost device: what happened, and exactly where to bring it. */
