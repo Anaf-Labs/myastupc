@@ -2,7 +2,6 @@
 import Link from "next/link";
 import DeviceName from "@/components/admin/DeviceName";
 import { Tile } from "@/components/admin/ui";
-import type { GateEventType } from "@/lib/gateLogs";
 import { formatName } from "@/lib/helper";
 import { DeviceDeviceType, DeviceStudentType, DeviceUserType } from "@/lib/types";
 

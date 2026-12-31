@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { DeviceStatus } from "@/lib/admin/types";
+import type { DeviceStatus } from "@/lib/types";
 
 /* Colour tones (kept here so Tailwind can see the full class names) */
 export const tones = {
